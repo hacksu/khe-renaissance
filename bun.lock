@@ -40,6 +40,7 @@
       "name": "judge-app",
       "version": "0.0.1",
       "dependencies": {
+        "@iconify/svelte": "^4.2.0",
         "@prisma/client": "^6.19.3",
         "better-auth": "^1.7.2",
         "judging-core": "workspace:*",
