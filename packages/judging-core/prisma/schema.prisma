@@ -1,8 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
   provider = "prisma-client-js"
@@ -27,10 +23,14 @@ model User {
 
   tableVisits     TableVisit[]
   pairComparisons PairComparison[]
+  finalVotes      FinalVote[]
+  finalTieBreaks FinalTieBreak[]
+  manualTables    ManualAssignment[]
 
   role       String?
   manualMode Boolean @default(false)
-  judgeTrack String? // null = general judge, set = track-specific judge (track name)
+  judgeTrackId String?
+  judgeTrack   Track?  @relation(fields: [judgeTrackId], references: [id], onDelete: SetNull)
 
   @@unique([email])
   @@map("user")
@@ -115,18 +115,15 @@ model Application {
   firstGenStudent    String   @default("")
   updatedAt          DateTime @default(now())
 
-  // Experience & background
   hackatonsAttended  String   @default("")
   experienceLevel    String   @default("")
   areasOfInterest    String   @default("")
   heardAboutUs       String   @default("")
 
-  // Portfolio & networking
   linkedinUrl        String   @default("")
   interestedInSponsors String @default("")
   teamPreference     String   @default("")
 
-  // Logistics
   tshirtSize         String   @default("")
 
   submitted   Boolean   @default(false)
@@ -153,9 +150,8 @@ model Project {
   id          String  @id @default(uuid())
   name        String
   description String?
-  tableNumber String?
+  tableNumber String? @unique
 
-  // Legacy track string (deprecated, use trackId relation)
   track   String @default("General")
 
   trackId String?
@@ -166,7 +162,8 @@ model Project {
   tableVisits      TableVisit[]
   pairComparisonsA PairComparison[] @relation("PairComparisonA")
   pairComparisonsB PairComparison[] @relation("PairComparisonB")
-  crowdBTStates    CrowdBTState[]
+  finalist         Finalist?
+  manualJudges     ManualAssignment[]
 
   @@map("project")
 }
@@ -176,7 +173,9 @@ model Track {
   name        String  @unique
   description String?
 
-  projects Project[]
+  projects       Project[]
+  judges         User[]
+  trackFitVisits TableVisit[]
 
   @@map("track")
 }
@@ -187,11 +186,10 @@ model JudgingCriterion {
   name        String
   description String?
   order       Int     @default(0)
-  optional    Boolean @default(false) // judge-skippable, and excluded from coreScore
+  optional    Boolean @default(false)
 
-  pairResults   PairCriterionResult[]
-  crowdBTStates CrowdBTState[]
-  visitOptOuts  VisitOptOut[]
+  pairResults    PairCriterionResult[]
+  categoryScores VisitCategoryScore[]
 
   @@map("judging_criterion")
 }
@@ -218,18 +216,21 @@ model TableVisit {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-  sequence    Int       // 1-based order in this judge's visit sequence
-  feedback    String?   // per-table written feedback
-  status      String    @default("assigned") // 'assigned' | 'active' | 'completed'
+  sequence    Int
+  feedback    String?
+  status      String    @default("assigned")
 
+  assignedAt  DateTime  @default(now())
   startedAt   DateTime?
   completedAt DateTime?
 
-  trackFitScore  Int?     // 1-5, asked only when the visited project has a track
-  themeAttempted Boolean? // did this team engage with the theme at all?
-  themeScore     Int?     // 1-5, only meaningful when themeAttempted = true
+  trackFitScore   Int?
+  trackFitTrackId String?
+  trackFitTrack   Track?  @relation(fields: [trackFitTrackId], references: [id], onDelete: SetNull)
+  themeAttempted Boolean?
+  themeScore     Int?
 
-  optOuts     VisitOptOut[]
+  categoryScores VisitCategoryScore[]
 
   @@unique([judgeId, projectId])
   @@index([judgeId])
@@ -237,16 +238,17 @@ model TableVisit {
   @@map("table_visit")
 }
 
-model VisitOptOut {
+model VisitCategoryScore {
   id          String           @id @default(uuid())
   visitId     String
   visit       TableVisit       @relation(fields: [visitId], references: [id], onDelete: Cascade)
   criterionId String
   criterion   JudgingCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score       Int
 
   @@unique([visitId, criterionId])
-  @@index([visitId])
-  @@map("visit_opt_out")
+  @@index([criterionId])
+  @@map("visit_category_score")
 }
 
 model PairComparison {
@@ -277,7 +279,7 @@ model PairCriterionResult {
   criterionId      String
   criterion        JudgingCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
 
-  winner String // 'A' | 'B' | 'OPT_OUT_A' | 'OPT_OUT_B'
+  winner String
 
   @@unique([pairComparisonId, criterionId])
   @@index([pairComparisonId])
@@ -285,21 +287,55 @@ model PairCriterionResult {
   @@map("pair_criterion_result")
 }
 
-model CrowdBTState {
-  id          String           @id @default(uuid())
-  projectId   String
-  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  criterionId String
-  criterion   JudgingCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+model Finalist {
+  projectId String      @id
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  seed      Int
+  createdAt DateTime    @default(now())
+  votes     FinalVote[]
+  tieBreak  FinalTieBreak?
 
-  alpha           Float @default(1.0)
-  beta            Float @default(1.0)
-  comparisonCount Int   @default(0)
+  @@map("finalist")
+}
 
-  @@unique([projectId, criterionId])
+model FinalVote {
+  id        String   @id @default(uuid())
+  judgeId   String
+  judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectId String
+  finalist  Finalist @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  place     Int
+  createdAt DateTime @default(now())
+
+  @@unique([judgeId, place])
+  @@unique([judgeId, projectId])
   @@index([projectId])
-  @@index([criterionId])
-  @@map("crowd_bt_state")
+  @@map("final_vote")
+}
+
+model FinalTieBreak {
+  projectId    String   @id
+  finalist     Finalist @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  position     Int
+  signature    String
+  reason       String
+  resolvedById String
+  resolvedBy   User     @relation(fields: [resolvedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+
+  @@map("final_tie_break")
+}
+
+model ManualAssignment {
+  judgeId   String
+  judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([judgeId, projectId])
+  @@index([projectId])
+  @@map("manual_assignment")
 }
 
 model Sponsor {
@@ -307,7 +343,7 @@ model Sponsor {
   name     String
   url      String
   imageUrl String
-  tier     String @default("ally") // "royal" | "ally"
+  tier     String @default("ally")
   order    Int    @default(0)
 
   @@map("sponsor")
@@ -315,18 +351,15 @@ model Sponsor {
 
 model Prize {
   id          String  @id @default(uuid())
-  category    String  // "overall" | "track" | "special"
+  category    String
   itemName    String
   detail      String  @default("")
   imageUrl    String  @default("")
   order       Int     @default(0)
-  // overall-specific
-  place       String? // "1st" | "2nd" | "3rd"
+  place       String?
   accentColor String?
   crown       String?
-  // track-specific
   trackName   String?
-  // special-specific
   awardName   String?
 
   @@map("prize")
@@ -334,10 +367,10 @@ model Prize {
 
 model ScheduleEvent {
   id        String  @id @default(uuid())
-  day       String  // e.g. "Saturday", "Sunday"
-  time      String  // e.g. "10:00 AM"
+  day       String
+  time      String
   event     String
-  type      String  @default("event") // "ceremony" | "meal" | "workshop" | "event" | "milestone"
+  type      String  @default("event")
   highlight Boolean @default(false)
   order     Int     @default(0)
 

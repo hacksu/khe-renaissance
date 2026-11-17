@@ -5,9 +5,13 @@
 	"type": "module",
 	"exports": {
 		"./prisma": "./src/prisma.ts",
-		"./crowdbt": "./src/crowdbt.ts",
 		"./settings": "./src/settings.ts",
-		"./judging": "./src/judging.ts"
+		"./judging": "./src/judging.ts",
+		"./final": "./src/final.ts",
+		"./capacity": "./src/capacity.ts",
+		"./ranking": "./src/ranking.ts",
+		"./tables": "./src/tables.ts",
+		"./criteria": "./src/criteria.ts"
 	},
 	"dependencies": {
 		"@prisma/client": "^6.19.3"

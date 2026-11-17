@@ -2,6 +2,7 @@ import { prisma } from "$lib/server/prisma";
 import type { Actions, PageServerLoad } from "./$types";
 import { fail } from "@sveltejs/kit";
 import { Settings, SETTING_KEYS } from "$lib/server/settings";
+import { QUALITY_SLUGS, TRACK_FIT_THRESHOLD } from 'judging-core/criteria';
 
 export const load: PageServerLoad = async () => {
     let tracks: any[] = [];
@@ -9,18 +10,22 @@ export const load: PageServerLoad = async () => {
 
     try {
         tracks = await prisma.track.findMany({ orderBy: { name: 'asc' } });
-        criteria = await prisma.judgingCriterion.findMany({ orderBy: { order: 'asc' } });
+        criteria = (await prisma.judgingCriterion.findMany({
+            where: { OR: [{ slug: { in: QUALITY_SLUGS } }, { optional: true }] },
+            orderBy: { order: 'asc' }
+        })).map((criterion) => ({ ...criterion, isCore: QUALITY_SLUGS.includes(criterion.slug) }));
     } catch (e) {
         console.error("Failed to load metadata", e);
     }
 
-    const [maxJudgesPerTeam, timePerTable, discordInvite] = await Promise.all([
-        Settings.getMaxJudgesPerTeam(),
+    const [timePerTable, discordInvite, judgingEndsAt, trackMaxWait] = await Promise.all([
         Settings.getTimePerTable(),
         Settings.getDiscordInvite(),
+        Settings.get(SETTING_KEYS.JUDGING_ENDS_AT),
+        Settings.get(SETTING_KEYS.TRACK_MAX_WAIT),
     ]);
 
-    return { tracks, criteria, maxJudgesPerTeam, timePerTable, discordInvite };
+    return { tracks, criteria, timePerTable, discordInvite, judgingEndsAt, trackMaxWait, trackFitThreshold: TRACK_FIT_THRESHOLD };
 };
 
 export const actions: Actions = {
@@ -70,14 +75,13 @@ export const actions: Actions = {
         const form = await request.formData();
         const name = form.get("name") as string;
         const order = Number(form.get("order"));
-        const optional = form.get("optional") === "on";
         const slug = name.toLowerCase().replace(/ /g, '-').replace(/[^\w-]/g, '');
 
         if (!name) return fail(400, { missing: true });
 
         try {
             await prisma.judgingCriterion.create({
-                data: { name, slug, order: order || 0, optional }
+                data: { name, slug, order: order || 0, optional: true }
             });
         } catch (e) {
             return fail(500, { error: "Failed to create criterion" });
@@ -88,16 +92,16 @@ export const actions: Actions = {
         const id = form.get("id") as string;
         const name = form.get("name") as string;
         const order = Number(form.get("order"));
-        const optional = form.get("optional") === "on";
 
         if (!id || !name) return fail(400, { missing: true });
 
-        const slug = name.toLowerCase().replace(/ /g, '-').replace(/[^\w-]/g, '');
+        const criterion = await prisma.judgingCriterion.findUnique({ where: { id } });
+        if (!criterion || (!QUALITY_SLUGS.includes(criterion.slug) && !criterion.optional)) return fail(400);
 
         try {
             await prisma.judgingCriterion.update({
                 where: { id },
-                data: { name, slug, order: order || 0, optional }
+                data: { name, order: order || 0 }
             });
         } catch (e) {
             return fail(500, { error: "Failed to update criterion" });
@@ -106,6 +110,8 @@ export const actions: Actions = {
     deleteCriterion: async ({ request }) => {
         const form = await request.formData();
         const id = form.get("id") as string;
+        const criterion = await prisma.judgingCriterion.findUnique({ where: { id } });
+        if (!criterion || QUALITY_SLUGS.includes(criterion.slug)) return fail(400, { error: 'Quality criteria cannot be deleted.' });
 
         try {
             await prisma.judgingCriterion.delete({ where: { id } });
@@ -127,10 +133,19 @@ export const actions: Actions = {
         };
 
         const discordInvite = (form.get("discordInvite") as string)?.trim();
+        const judgingEndsAt = (form.get("judgingEndsAt") as string)?.trim();
+        if (judgingEndsAt && isNaN(new Date(judgingEndsAt).getTime())) {
+            return fail(400, { error: "Invalid judging end time" });
+        }
 
         try {
-            await saveIntSetting(SETTING_KEYS.MAX_JUDGES_PER_TEAM, form.get("maxJudgesPerTeam") as string);
             await saveIntSetting(SETTING_KEYS.TIME_PER_TABLE, form.get("timePerTable") as string);
+            await saveIntSetting(SETTING_KEYS.TRACK_MAX_WAIT, form.get("trackMaxWait") as string);
+            if (judgingEndsAt) {
+                await Settings.set(SETTING_KEYS.JUDGING_ENDS_AT, new Date(judgingEndsAt).toISOString());
+            } else {
+                await prisma.setting.deleteMany({ where: { key: SETTING_KEYS.JUDGING_ENDS_AT } });
+            }
             if (discordInvite) {
                 await Settings.set(SETTING_KEYS.DISCORD_INVITE, discordInvite);
             } else {

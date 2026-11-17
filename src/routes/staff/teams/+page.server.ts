@@ -1,6 +1,7 @@
 import type { Actions, PageServerLoad } from "./$types";
 import { fail } from "@sveltejs/kit";
-import { Projects } from "$lib/server/projects";
+import { Projects, isTableNumberTaken } from "$lib/server/projects";
+import { normalizeTableNumber } from "judging-core/tables";
 
 export const load: PageServerLoad = async () => {
     const projects = await Projects.getAllProjects();
@@ -25,14 +26,10 @@ export const actions: Actions = {
 
         if (!name) return fail(400, { missing: true });
 
-        if (tableNumber) {
-            const existing = await Projects.getByTableNumber(tableNumber);
-            if (existing) return fail(400, { duplicateTableNumber: true, tableNumber });
-        }
-
         try {
             await Projects.createProject(name, trackId, tableNumber);
         } catch (e) {
+            if (isTableNumberTaken(e)) return fail(400, { duplicateTableNumber: true, tableNumber: normalizeTableNumber(tableNumber) });
             console.error("Failed to create project", e);
             return fail(500, { error: "Failed to create project" });
         }
@@ -84,14 +81,10 @@ export const actions: Actions = {
 
         if (!id || !name) return fail(400, { missing: true });
 
-        if (tableNumber) {
-            const existing = await Projects.getByTableNumber(tableNumber);
-            if (existing && existing.id !== id) return fail(400, { duplicateTableNumber: true, tableNumber });
-        }
-
         try {
             await Projects.updateProject(id, name, trackId, tableNumber);
         } catch (e) {
+            if (isTableNumberTaken(e)) return fail(400, { duplicateTableNumber: true, tableNumber: normalizeTableNumber(tableNumber) });
             console.error("Failed to update project", e);
             return fail(500, { error: "Failed to update project" });
         }

@@ -1,8 +1,9 @@
 import { redirect, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { prisma } from '$lib/server/prisma';
-import { Judging } from '$lib/server/judging';
+import { Judging, JudgingInputError, SERVER_BUSY_MESSAGE, isServerBusy } from '$lib/server/judging';
 import { Role } from '$lib/server/external_roles';
+import { auth } from '$lib/server/auth';
 
 export const load: PageServerLoad = async ({ params, parent }) => {
     const { session } = await parent();
@@ -12,7 +13,7 @@ export const load: PageServerLoad = async ({ params, parent }) => {
         prisma.tableVisit.findUnique({
             where: { id: params.id },
             include: {
-                project: { select: { id: true, name: true, tableNumber: true, trackId: true } }
+                project: { select: { id: true, name: true, tableNumber: true, trackId: true, Track: { select: { name: true } } } }
             }
         }),
         prisma.judgingCriterion.findMany({
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async ({ params, parent }) => {
         })
     ]);
 
-    if (!visit || visit.judgeId !== session.user.id) {
+    if (!visit || visit.judgeId !== session.user.id || visit.status !== 'active') {
         throw redirect(303, '/judge');
     }
 
@@ -30,7 +31,6 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 
 export const actions: Actions = {
     submit: async ({ request, params }) => {
-        const { auth } = await import('$lib/server/auth');
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session) return fail(401);
         if (session.user.role !== Role.JUDGE) return fail(403);
@@ -39,22 +39,22 @@ export const actions: Actions = {
         const feedback = (form.get('feedback') as string) ?? '';
 
         if (!feedback.trim()) {
-            return fail(400, { message: 'Feedback is required.' });
+            return fail(400, { message: 'Feedback is required.', feedback });
         }
 
-        const allOptionalIds = ((form.get('optionalCriterionIds') as string) ?? '')
-            .split(',')
-            .filter(Boolean);
-        const attemptedIds = new Set<string>();
-        for (const [key, value] of form.entries()) {
-            if (key.startsWith('attempted_') && value === 'on') {
-                attemptedIds.add(key.slice('attempted_'.length));
-            }
+        const categoryScores = [...form.entries()]
+            .filter(([key]) => key.startsWith('category_'))
+            .map(([key, value]) => ({ criterionId: key.slice('category_'.length), score: Number(value) }));
+        if (categoryScores.some(({ score }) => !Number.isInteger(score) || score < 1 || score > 5)) {
+            return fail(400, { message: 'Rate each category you checked from 1 to 5.', feedback });
         }
-        const optOutCriterionIds = allOptionalIds.filter((id) => !attemptedIds.has(id));
 
         const trackFitRaw = form.get('trackFitScore') as string | null;
         const trackFitScore = trackFitRaw ? Number(trackFitRaw) : null;
+        if (trackFitScore !== null && (!Number.isInteger(trackFitScore) || trackFitScore < 1 || trackFitScore > 5)) {
+            return fail(400, { message: 'Track Fit must be a rating from 1 to 5.', feedback });
+        }
+        const shownTrackId = (form.get('shownTrackId') as string | null) || null;
 
         const themeAttempted = form.get('themeAttempted') === 'on';
         const themeScoreRaw = form.get('themeScore') as string | null;
@@ -62,18 +62,19 @@ export const actions: Actions = {
 
         let result;
         try {
-            result = await Judging.submitFeedback(
-                session.user.id,
-                params.id,
-                feedback.trim(),
-                optOutCriterionIds,
+            result = await Judging.submitFeedback(session.user.id, params.id, {
+                feedback: feedback.trim(),
+                categoryScores,
                 trackFitScore,
+                shownTrackId,
                 themeAttempted,
                 themeScore
-            );
+            });
         } catch (e) {
+            if (e instanceof JudgingInputError) return fail(409, { message: e.message, feedback });
+            if (isServerBusy(e)) return fail(503, { message: SERVER_BUSY_MESSAGE, feedback });
             console.error(e);
-            return fail(500, { message: 'Failed to submit feedback.' });
+            return fail(500, { message: 'Failed to submit feedback.', feedback });
         }
 
         if (result.comparison) {

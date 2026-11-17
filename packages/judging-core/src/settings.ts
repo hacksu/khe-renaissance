@@ -1,9 +1,12 @@
 import { prisma } from './prisma';
 
 export const SETTING_KEYS = {
-    MAX_JUDGES_PER_TEAM: 'maxJudgesPerTeam',
     TIME_PER_TABLE: 'timePerTable',
-    DISCORD_INVITE: 'discordInvite'
+    DISCORD_INVITE: 'discordInvite',
+    JUDGING_ENDS_AT: 'judgingEndsAt',
+    FINAL_VOTING_OPEN: 'finalVotingOpen',
+    ROUND_ONE_CLOSED: 'roundOneClosed',
+    TRACK_MAX_WAIT: 'trackMaxWait'
 } as const;
 
 const getIntSetting = async (key: string) => {
@@ -27,7 +30,6 @@ export const Settings = {
         });
     },
 
-    getMaxJudgesPerTeam: () => getIntSetting(SETTING_KEYS.MAX_JUDGES_PER_TEAM),
     getTimePerTable: () => getIntSetting(SETTING_KEYS.TIME_PER_TABLE),
     getDiscordInvite: async () => {
         const row = await prisma.setting.findUnique({ where: { key: SETTING_KEYS.DISCORD_INVITE } });

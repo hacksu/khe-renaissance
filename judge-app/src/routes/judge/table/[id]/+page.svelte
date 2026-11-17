@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import Icon from '@iconify/svelte';
 
-    let { data } = $props();
+    let { data, form } = $props();
     const visit = $derived(data.visit);
-    const criteria = $derived(data.criteria);
     const timePerTable = $derived(data.timePerTable);
 
     const project = $derived(visit.project);
@@ -35,22 +35,26 @@
         : elapsed / (timePerTable * 60) < 1.0 ? 'text-yellow-400'
         : 'text-red-400'
     );
-
-    const timerPulse = $derived(timePerTable !== null && elapsed >= timePerTable * 60);
 </script>
 
 <div class="max-w-md mx-auto p-4 flex flex-col min-h-screen">
     <div class="mb-6 mt-2">
-        <a href="/judge" class="text-sm font-medium text-white/60 hover:text-white mb-4 block">&larr; Dashboard</a>
+        <a href="/judge" class="flex w-fit items-center gap-1 text-sm font-medium text-white/60 hover:text-white mb-4"><Icon icon="mdi:arrow-left" /> Dashboard</a>
         <h1 class="text-2xl font-bold text-white mb-1">{project.name}</h1>
         {#if project.tableNumber}
             <p class="text-white/60 text-lg">Table #{project.tableNumber}</p>
         {/if}
     </div>
 
-    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-sm mb-6 text-center">
+    {#if form?.message}
+        <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
+            {form.message}
+        </div>
+    {/if}
+
+    <div class="bg-white/10 rounded-xl p-6 border border-white/10 mb-6 text-center">
         <p class="text-xs font-bold uppercase tracking-widest text-white/50 mb-2">Time at Table</p>
-        <p class="text-6xl font-mono font-bold {timerColor} {timerPulse ? 'animate-pulse' : ''}">
+        <p class="text-6xl font-mono font-bold {timerColor}">
             {formatTime(elapsed)}
         </p>
         {#if timePerTable !== null}
@@ -58,18 +62,21 @@
         {/if}
     </div>
 
-    {#if visit.sequence > 1}
-        <div class="bg-white/5 border border-white/10 rounded-xl p-4 mb-6">
-            <p class="text-white/60 text-sm">After submitting feedback, you'll compare this project with the previous table.</p>
-        </div>
+    {#if data.hasPrevious}
+        <p class="text-white/60 text-sm mb-6">After your feedback, you'll compare this project with your most recent completed table.</p>
     {/if}
 
     <form method="POST" action="?/end">
         <button
             type="submit"
-            class="w-full py-4 px-6 bg-white text-castle-skyDeep font-bold rounded-xl text-lg shadow-lg transition-all active:scale-[0.98] hover:bg-white/90"
+            class="w-full py-4 px-6 bg-white text-castle-skyDeep font-bold rounded-xl text-lg transition-all active:scale-[0.98] hover:bg-white/90"
         >
             End Judging
         </button>
+    </form>
+    <form method="POST" action="?/missing" class="mt-3" onsubmit={(event) => {
+        if (!confirm('Report this team as not at their table and move on?')) event.preventDefault();
+    }}>
+        <button type="submit" class="w-full py-2 text-sm text-white/60 hover:text-white">Team not here</button>
     </form>
 </div>

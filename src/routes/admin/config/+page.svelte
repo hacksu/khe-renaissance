@@ -8,185 +8,185 @@
 
     let { data } = $props();
 
-    let editingTrack = $state<any>(null);
-    let editingCriterion = $state<any>(null);
+    let editingTrackId = $state<string | null>(null);
+    let editingCriterionId = $state<string | null>(null);
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    let endsLocal = $state('');
+    $effect(() => {
+        const ends = data.judgingEndsAt ? new Date(data.judgingEndsAt) : null;
+        endsLocal = ends
+            ? `${ends.getFullYear()}-${pad(ends.getMonth() + 1)}-${pad(ends.getDate())}T${pad(ends.getHours())}:${pad(ends.getMinutes())}`
+            : '';
+    });
+    const endsIso = $derived.by(() => {
+        const ends = endsLocal ? new Date(endsLocal) : null;
+        return ends && !isNaN(ends.getTime()) ? ends.toISOString() : '';
+    });
 </script>
 
-<div class="p-6 pt-24 min-h-screen space-y-8">
+<div class="p-6 pt-24 min-h-screen space-y-10 text-offwhite">
+    <h1 class="text-3xl font-bold font-serif text-offwhite">Event Config</h1>
 
-    <div>
-        <h1 class="text-2xl font-bold font-serif text-secondary mb-4">Event Config</h1>
-        <p class="text-secondary/70">Manage judging settings, tracks, and criteria.</p>
-    </div>
-
-    <!-- Tracks Manager -->
     <section>
-        <h2 class="text-xl font-bold text-secondary mb-4">Tracks</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- List -->
-            <div class="space-y-2">
+        <h2 class="text-xl font-bold font-serif text-offwhite mb-3">Tracks</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+            <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 divide-y divide-castle-stoneMid/40">
                 {#each data.tracks as track}
-                    {#if editingTrack?.id === track.id}
-                        <form method="POST" action="?/updateTrack" use:enhance={() => { return async ({ update }) => { editingTrack = null; await update(); }; }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
+                    {#if editingTrackId === track.id}
+                        <form method="POST" action="?/updateTrack" use:enhance={() => { return async ({ update }) => { editingTrackId = null; await update(); }; }} class="p-4 space-y-2">
                             <input type="hidden" name="id" value={track.id} />
-                            <input name="name" bind:value={editingTrack.name} class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
-                            <input name="description" bind:value={editingTrack.description} placeholder="Description..." class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" />
-                            <div class="flex gap-2 justify-end">
-                                <button type="button" onclick={() => editingTrack = null} class="text-xs text-secondary/60 hover:underline">Cancel</button>
+                            <input name="name" value={track.name} aria-label="Track name" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" required />
+                            <input name="description" value={track.description ?? ''} aria-label="Track description" placeholder="Description" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" />
+                            <div class="flex gap-4 justify-end">
+                                <button type="button" onclick={() => editingTrackId = null} class="text-xs text-offwhite/60 hover:underline">Cancel</button>
                                 <button type="submit" class="text-xs text-accent font-bold hover:underline">Save</button>
                             </div>
                         </form>
                     {:else}
-                        <div class="flex justify-between items-center bg-white/50 border border-secondary/10 p-3 rounded-lg">
+                        <div class="flex justify-between items-center gap-4 p-4">
                             <div>
-                                <p class="font-bold text-secondary">{track.name}</p>
-                                <p class="text-xs text-secondary/60">{track.description || "No description"}</p>
+                                <p class="font-semibold text-offwhite">{track.name}</p>
+                                {#if track.description}<p class="text-sm text-offwhite/60">{track.description}</p>{/if}
                             </div>
-                            <div class="flex gap-2 items-center">
-                                <button onclick={() => editingTrack = { ...track }} class="text-accent text-xs hover:underline">Edit</button>
+                            <div class="flex gap-4 items-center">
+                                <button onclick={() => editingTrackId = track.id} class="text-accent text-xs hover:underline">Edit</button>
                                 <form method="POST" action="?/deleteTrack" use:enhance>
                                     <input type="hidden" name="id" value={track.id} />
-                                    <button class="text-red-500 text-xs hover:underline">Delete</button>
+                                    <button class="text-red-300 text-xs hover:text-red-200">Delete</button>
                                 </form>
                             </div>
                         </div>
                     {/if}
                 {/each}
                 {#if data.tracks.length === 0}
-                    <p class="text-secondary/40 italic">No tracks defined.</p>
+                    <p class="p-4 text-offwhite/50">No tracks yet.</p>
                 {/if}
             </div>
 
-            <!-- Add Form -->
             <Card>
                 <form method="POST" action="?/createTrack" use:enhance class="p-4 space-y-4">
-                    <h3 class="font-bold text-lg mb-2">Add Track</h3>
+                    <h3 class="font-bold text-lg">Add Track</h3>
                     <Input name="name" label="Name" placeholder="e.g. Healthcare" required />
-                    <Input name="description" label="Description" placeholder="Optional..." />
-                    <div class="pt-2">
-                        <Button class="w-full">Create Track</Button>
-                    </div>
+                    <Input name="description" label="Description" placeholder="Optional" />
+                    <Button class="w-full font-bold text-castle-skyDeep">Create Track</Button>
                 </form>
             </Card>
         </div>
     </section>
 
-    <!-- Judging Settings -->
     <section>
-        <h2 class="text-xl font-bold text-secondary mb-4">Judging Settings</h2>
-
-        <div class="bg-white/50 border border-secondary/10 p-4 rounded-lg max-w-sm">
-            <form method="POST" action="?/updateJudgingSettings" use:enhance class="space-y-4">
-                <div class="space-y-1">
-                    <label for="maxJudgesPerTeam" class="text-sm font-bold text-secondary block">Max Judges Per Team</label>
-                    <p class="text-xs text-secondary/60">Limits how many judges a team can receive via auto-assignment. Leave blank for no limit.</p>
-                    <input
-                        id="maxJudgesPerTeam"
-                        type="number"
-                        name="maxJudgesPerTeam"
-                        min="1"
-                        value={data.maxJudgesPerTeam ?? ''}
-                        placeholder="No limit"
-                        class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black"
-                    />
-                </div>
-                <div class="space-y-1">
-                    <label for="timePerTable" class="text-sm font-bold text-secondary block">Time Per Table (minutes)</label>
-                    <p class="text-xs text-secondary/60">Shows a live timer on the judging page. Leave blank to disable.</p>
-                    <input
-                        id="timePerTable"
-                        type="number"
-                        name="timePerTable"
-                        min="1"
-                        value={data.timePerTable ?? ''}
-                        placeholder="Disabled"
-                        class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black"
-                    />
-                </div>
-                <div class="space-y-1">
-                    <label for="discordInvite" class="text-sm font-bold text-secondary block">Discord Invite Link</label>
-                    <p class="text-xs text-secondary/60">Included in approval emails. Leave blank to omit from emails.</p>
-                    <input
-                        id="discordInvite"
-                        type="url"
-                        name="discordInvite"
-                        value={data.discordInvite ?? ''}
-                        placeholder="https://discord.gg/..."
-                        class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black"
-                    />
-                </div>
-                <Button type="submit">Save</Button>
-            </form>
+        <h2 class="text-xl font-bold font-serif text-offwhite mb-3">Judging Settings</h2>
+        <div class="max-w-md">
+            <Card>
+                <form method="POST" action="?/updateJudgingSettings" use:enhance={() => async ({ update }) => update({ reset: false })} class="p-4 space-y-5">
+                    <div class="space-y-1">
+                        <label for="timePerTable" class="text-sm font-bold block">Time per table (minutes)</label>
+                        <input
+                            id="timePerTable"
+                            type="number"
+                            name="timePerTable"
+                            min="1"
+                            value={data.timePerTable ?? ''}
+                            placeholder="No timer"
+                            class="w-full rounded-md border border-gray-300 px-3 py-2 text-black bg-white"
+                        />
+                        <p class="text-xs text-offwhite/60">Shows a timer to judges. A table left unfinished for twice this long (20 minutes if blank) goes back into rotation.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="judgingEndsAt" class="text-sm font-bold block">Judging ends at</label>
+                        <input
+                            id="judgingEndsAt"
+                            type="datetime-local"
+                            bind:value={endsLocal}
+                            class="w-full rounded-md border border-gray-300 px-3 py-2 text-black bg-white"
+                        />
+                        <input type="hidden" name="judgingEndsAt" value={endsIso} />
+                        <p class="text-xs text-offwhite/60">The Judges page warns when the judges working cannot reach every unseen team before this time.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="trackMaxWait" class="text-sm font-bold block">Track judges wait at most (minutes)</label>
+                        <input
+                            id="trackMaxWait"
+                            type="number"
+                            name="trackMaxWait"
+                            min="1"
+                            value={data.trackMaxWait ?? ''}
+                            placeholder="Always wait"
+                            class="w-full rounded-md border border-gray-300 px-3 py-2 text-black bg-white"
+                        />
+                        <p class="text-xs text-offwhite/60">After waiting this long for a busy table in their track, a track judge gets a free table from another track. Blank keeps them waiting.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="discordInvite" class="text-sm font-bold block">Discord invite link</label>
+                        <input
+                            id="discordInvite"
+                            type="url"
+                            name="discordInvite"
+                            value={data.discordInvite ?? ''}
+                            placeholder="https://discord.gg/..."
+                            class="w-full rounded-md border border-gray-300 px-3 py-2 text-black bg-white"
+                        />
+                        <p class="text-xs text-offwhite/60">Included in approval emails when set.</p>
+                    </div>
+                    <Button type="submit" class="w-full font-bold text-castle-skyDeep">Save Settings</Button>
+                </form>
+            </Card>
         </div>
     </section>
 
-    <!-- Criteria Manager -->
     <section>
-        <h2 class="text-xl font-bold text-secondary mb-4">Judging Criteria</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- List -->
-            <div class="space-y-2">
+        <h2 class="text-xl font-bold font-serif text-offwhite mb-3">Judging Criteria</h2>
+        <p class="text-sm text-offwhite/60 mb-4">Overall and track prizes use Tech + Creativity + Learned + Vibe. Track Fit is a separate eligibility check: an average of {data.trackFitThreshold}/5 or higher qualifies a team for its track prize.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+            <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 divide-y divide-castle-stoneMid/40">
                 {#each data.criteria as criterion}
-                    {#if editingCriterion?.id === criterion.id}
-                        <form method="POST" action="?/updateCriterion" use:enhance={() => { return async ({ update }) => { editingCriterion = null; await update(); }; }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
+                    {#if editingCriterionId === criterion.id}
+                        <form method="POST" action="?/updateCriterion" use:enhance={() => { return async ({ update }) => { editingCriterionId = null; await update(); }; }} class="p-4 space-y-3">
                             <input type="hidden" name="id" value={criterion.id} />
-                            <input name="name" bind:value={editingCriterion.name} class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
-                            <div>
-                                <label for="criterion-order-{criterion.id}" class="text-xs text-secondary/60">Order</label>
-                                <input id="criterion-order-{criterion.id}" name="order" type="number" bind:value={editingCriterion.order} class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" />
+                            <input name="name" value={criterion.name} aria-label="Criterion name" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" required />
+                            <div class="flex items-center gap-3">
+                                <label for="criterion-order-{criterion.id}" class="text-xs text-offwhite/60">Order</label>
+                                <input id="criterion-order-{criterion.id}" name="order" type="number" value={criterion.order} class="w-24 text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" />
                             </div>
-                            <label class="flex items-center gap-2 text-sm text-secondary cursor-pointer">
-                                <input type="checkbox" name="optional" bind:checked={editingCriterion.optional} class="rounded border-secondary/30 text-accent focus:ring-accent" />
-                                <span>Optional (skippable by judges, excluded from core score)</span>
-                            </label>
-                            <div class="flex gap-2 justify-end">
-                                <button type="button" onclick={() => editingCriterion = null} class="text-xs text-secondary/60 hover:underline">Cancel</button>
+                            <p class="text-sm text-offwhite/60">{criterion.isCore ? 'Quality criterion: included equally in Overall and eligible track rankings.' : 'Optional category: rated 1-5, separate from track-prize rankings.'}</p>
+                            <div class="flex gap-4 justify-end">
+                                <button type="button" onclick={() => editingCriterionId = null} class="text-xs text-offwhite/60 hover:underline">Cancel</button>
                                 <button type="submit" class="text-xs text-accent font-bold hover:underline">Save</button>
                             </div>
                         </form>
                     {:else}
-                        <div class="flex justify-between items-center bg-white/50 border border-secondary/10 p-3 rounded-lg">
+                        <div class="flex justify-between items-center gap-4 p-4">
                             <div>
-                                <div class="flex gap-2 items-center">
-                                    <span class="font-bold text-secondary">{criterion.name}</span>
-                                    {#if criterion.optional}
-                                        <span class="text-xs bg-secondary/20 text-secondary/80 px-1 rounded font-bold">Optional</span>
-                                    {/if}
-                                </div>
-                                <p class="text-xs text-secondary/60">Slug: {criterion.slug}</p>
+                                <p class="font-semibold text-offwhite">{criterion.name}</p>
+                                <p class="text-sm text-offwhite/60">{criterion.isCore ? 'Quality score' : 'Optional category rating'}</p>
                             </div>
-                            <div class="flex gap-2 items-center">
-                                <button onclick={() => editingCriterion = { ...criterion }} class="text-accent text-xs hover:underline">Edit</button>
-                                <form method="POST" action="?/deleteCriterion" use:enhance>
-                                    <input type="hidden" name="id" value={criterion.id} />
-                                    <button class="text-red-500 text-xs hover:underline">Delete</button>
-                                </form>
+                            <div class="flex gap-4 items-center">
+                                <button onclick={() => editingCriterionId = criterion.id} class="text-accent text-xs hover:underline">Edit</button>
+                                {#if !criterion.isCore}
+                                    <form method="POST" action="?/deleteCriterion" use:enhance>
+                                        <input type="hidden" name="id" value={criterion.id} />
+                                        <button class="text-red-300 text-xs hover:text-red-200">Delete</button>
+                                    </form>
+                                {/if}
                             </div>
                         </div>
                     {/if}
                 {/each}
                 {#if data.criteria.length === 0}
-                    <p class="text-secondary/40 italic">No criteria defined.</p>
+                    <p class="p-4 text-offwhite/50">No criteria yet.</p>
                 {/if}
             </div>
 
-            <!-- Add Form -->
             <Card>
                 <form method="POST" action="?/createCriterion" use:enhance class="p-4 space-y-4">
-                    <h3 class="font-bold text-lg mb-2">Add Criterion</h3>
-                    <Input name="name" label="Name" placeholder="e.g. Innovation" required />
+                    <h3 class="font-bold text-lg">Add Optional Category</h3>
+                    <Input name="name" label="Name" placeholder="e.g. Best Hardware Hack" required />
                     <Input name="order" label="Order" type="number" value="0" />
-                    <label class="flex items-center gap-2 text-sm text-white/80 cursor-pointer">
-                        <input type="checkbox" name="optional" class="rounded border-white/30 text-accent focus:ring-accent" />
-                        <span>Optional (skippable by judges, excluded from core score)</span>
-                    </label>
-                    <div class="pt-2">
-                        <Button class="w-full">Create Criterion</Button>
-                    </div>
+                    <p class="text-sm text-offwhite/60">Judges rate attempting teams 1-5. This does not add another quality criterion.</p>
+                    <Button class="w-full font-bold text-castle-skyDeep">Create Criterion</Button>
                 </form>
             </Card>
         </div>
     </section>
-
-
 </div>

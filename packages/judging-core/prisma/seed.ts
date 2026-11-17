@@ -1,10 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 import { mkdirSync, writeFileSync, existsSync } from 'fs';
 import { randomUUID } from 'crypto';
+import { QUALITY_CRITERIA } from '../src/criteria';
 
 const prisma = new PrismaClient();
 
-// --- Minimal valid single-page PDF (blank page, ~200 bytes) ---
 const EMPTY_PDF = Buffer.from(
     '%PDF-1.4\n' +
     '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n' +
@@ -19,7 +19,6 @@ const EMPTY_PDF = Buffer.from(
     'startxref\n190\n%%EOF\n'
 );
 
-// ---- RNG helpers ----
 function rand(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function pick<T>(arr: T[]): T { return arr[rand(0, arr.length - 1)]; }
 function maybe(prob: number) { return Math.random() < prob; }
@@ -34,7 +33,6 @@ function addDays(d: Date, days: number): Date {
     return r;
 }
 
-// ---- Demographic pools (Ohio/Midwest CS student realistic mix) ----
 const firstNamesMale = [
     'James','John','Robert','Michael','William','David','Joseph','Charles','Thomas','Daniel',
     'Matthew','Anthony','Mark','Donald','Paul','Steven','Kenneth','Andrew','Joshua','Kevin',
@@ -194,7 +192,7 @@ const githubUsernames = [
 ];
 
 function genGithubUrl(firstName: string, lastName: string): string {
-    if (maybe(0.12)) return ''; // no github
+    if (maybe(0.12)) return '';
     if (maybe(0.15)) return `https://github.com/${pick(githubUsernames)}`;
     const slug = `${firstName.toLowerCase()}${lastName.toLowerCase()}${maybe(0.4) ? rand(1, 99) : ''}`;
     return `https://github.com/${slug}`;
@@ -227,13 +225,12 @@ function genProjectIdea(): string {
     return pick(ideas);
 }
 
-// ---- Registration phases ----
 interface Phase {
     start: Date;
     end: Date;
     count: number;
     submitRate: number;
-    approveRate: number; // of submitted
+    approveRate: number;
 }
 
 const phases: Phase[] = [
@@ -243,9 +240,7 @@ const phases: Phase[] = [
     { start: new Date('2027-01-16'), end: new Date('2027-02-28'), count: 55,  submitRate: 0.50, approveRate: 0.48 },
     { start: new Date('2027-03-01'), end: new Date('2027-03-05'), count: 27,  submitRate: 0.25, approveRate: 0.15 },
 ];
-// Total: 250
 
-// Track used emails to avoid collisions
 const usedEmails = new Set<string>();
 
 function genEmail(firstName: string, lastName: string, domain: string): string {
@@ -263,7 +258,6 @@ function genEmail(firstName: string, lastName: string, domain: string): string {
 async function main() {
     console.log('Seeding metadata...');
 
-    // --- Tracks ---
     const tracks = [
         { name: 'General', description: 'General track for all projects' },
         { name: 'Business Analytics', description: 'Data driven business solutions' },
@@ -276,21 +270,13 @@ async function main() {
         await prisma.track.upsert({ where: { name: t.name }, update: {}, create: t });
     }
 
-    // --- Criteria ---
-    const criteria = [
-        { slug: 'creativity',  name: 'Creativity',    order: 1 },
-        { slug: 'mostLearned', name: 'Most Learned',  order: 2 },
-        { slug: 'technicality',name: 'Technicality',  order: 3 },
-        { slug: 'overall',     name: 'Overall Score', order: 4 },
-        { slug: 'trackFit',    name: 'Track Fit',     order: 5 },
-    ];
+    const criteria = QUALITY_CRITERIA;
     for (const c of criteria) {
         await prisma.judgingCriterion.upsert({ where: { slug: c.slug }, update: {}, create: c });
     }
 
     console.log('Tracks & criteria seeded. Seeding applicants...');
 
-    // Ensure resumes dir exists
     if (!existsSync('./resumes')) mkdirSync('./resumes', { recursive: true });
 
     let totalCreated = 0;
@@ -303,7 +289,6 @@ async function main() {
             const school = pickWeightedSchool();
             const email = genEmail(firstName, lastName, school.domain);
 
-            // Scatter registration date across the phase, with slight end-weighting
             const regDate = randDate(phase.start, phase.end);
 
             const userId = randomUUID();
@@ -333,7 +318,6 @@ async function main() {
 
             const githubUrl = hasGithub ? genGithubUrl(firstName, lastName) : '';
 
-            // Create user
             await prisma.user.create({
                 data: {
                     id: userId,
@@ -345,7 +329,6 @@ async function main() {
                 },
             });
 
-            // Create application
             await prisma.application.create({
                 data: {
                     id: appId,
@@ -387,7 +370,6 @@ async function main() {
                 },
             });
 
-            // Write mock PDF for applicants with resumes
             if (hasResume) {
                 writeFileSync(`./resumes/${appId}.pdf`, EMPTY_PDF);
             }
