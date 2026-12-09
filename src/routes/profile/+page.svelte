@@ -42,7 +42,7 @@
     let gender           = $state(application?.gender ?? "");
     let pronouns         = $state(application?.pronouns ?? "");
     let githubUrl        = $state(application?.githubUrl ?? "");
-    const githubValid    = $derived(githubUrl === "" || /^https:\/\/github\.com\/.+/.test(githubUrl));
+    const githubValid    = $derived(githubUrl === "" || /^https:\/\/github\.com\/.+/i.test(githubUrl));
     let linkedinUrl      = $state(application?.linkedinUrl ?? "");
     const linkedinValid  = $derived(linkedinUrl === "" || /^https:\/\/(www\.)?linkedin\.com\/in\/.+/.test(linkedinUrl));
     let personalUrl      = $state(application?.personalUrl ?? "");
