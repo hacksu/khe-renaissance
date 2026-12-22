@@ -1,6 +1,6 @@
 <script lang="ts">
     import { untrack } from "svelte";
-    import { enhance } from "$app/forms";
+    import { deserialize, enhance } from "$app/forms";
     import Icon from "@iconify/svelte";
     import Checkbox from "$components/form/Checkbox.svelte";
     import Link from "$components/Link.svelte";
@@ -21,7 +21,7 @@
         goto("/auth/login");
     }
 
-    const { data } = $props();
+    const { data, form } = $props();
     const application = $derived(data.application);
 
     const seed = untrack(() => data.application);
@@ -81,6 +81,8 @@
     // Auto-save state
     type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
     let saveStatus = $state<SaveStatus>('idle');
+    let saveProblem = $state('');
+    let resumeChanged = false;
     let saveDebounce: ReturnType<typeof setTimeout> | null = null;
     let formEl = $state<HTMLFormElement | null>(null);
 
@@ -95,9 +97,14 @@
         saveStatus = 'saving';
         try {
             const formData = new FormData(formEl);
-            const res = await fetch('?/save', { method: 'POST', body: formData });
-            saveStatus = res.ok ? 'saved' : 'error';
+            if (!resumeChanged) formData.delete('resume');
+            const res = await fetch('?/save', { method: 'POST', body: formData, headers: { 'x-sveltekit-action': 'true' } });
+            const result = deserialize(await res.text());
+            saveProblem = result.type === 'failure' && typeof result.data?.message === 'string' ? result.data.message : '';
+            saveStatus = result.type === 'success' ? 'saved' : 'error';
+            if (saveStatus === 'saved') resumeChanged = false;
         } catch {
+            saveProblem = 'Check your connection.';
             saveStatus = 'error';
         }
         if (saveStatus === 'saved') setTimeout(() => { if (saveStatus === 'saved') saveStatus = 'idle'; }, 2000);
@@ -483,6 +490,7 @@
                         name="resume"
                         type="file"
                         accept=".pdf"
+                        onchange={() => (resumeChanged = true)}
                     />
                     <span>If you do not have a resume, you can create one <Link href="https://rg.barknote.top/">here</Link>.</span>
                 </div>
@@ -579,6 +587,10 @@
 
                 </fieldset>
 
+                {#if form?.message}
+                    <p role="alert" class="mt-6 bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm">{form.message}</p>
+                {/if}
+
                 <div class="flex flex-col gap-3 mt-8 pt-4 border-t border-castle-stoneMid">
                     <div class="flex justify-between items-center">
                         <div>
@@ -599,7 +611,7 @@
                             {:else if saveStatus === 'saved'}
                                 <span class="text-xs text-castle-torchOrange/70">Saved</span>
                             {:else if saveStatus === 'error'}
-                                <span class="text-xs text-red-400">Save failed</span>
+                                <span role="alert" class="text-xs text-red-400">Not saved. {saveProblem}</span>
                             {/if}
 
                             {#if data.applicationsClosed}
