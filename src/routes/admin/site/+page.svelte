@@ -4,7 +4,7 @@
     import Card from "$components/Card.svelte";
     import Input from "$components/form/Input.svelte";
 
-    let { data } = $props();
+    let { data, form } = $props();
 
     let editingSponsor = $state<any>(null);
     let editingPrize = $state<any>(null);
@@ -19,17 +19,20 @@
 
     <div>
         <h1 class="text-2xl font-bold font-serif text-secondary mb-4">Site Config</h1>
-        <p class="text-secondary/70">Manage sponsors and prizes shown on the homepage.</p>
+        <p class="text-secondary/70">Manage the sponsors and prizes on the homepage and the event schedule.</p>
     </div>
 
-    <!-- Sponsors Manager -->
+    {#if form?.error}
+        <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm">{form.error}</p>
+    {/if}
+
     <section>
         <h2 class="text-xl font-bold text-secondary mb-4">Sponsors</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-2">
                 {#each data.sponsors as sponsor}
                     {#if editingSponsor?.id === sponsor.id}
-                        <form method="POST" action="?/updateSponsor" use:enhance={() => { return async ({ update }) => { editingSponsor = null; await update(); }; }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
+                        <form method="POST" action="?/updateSponsor" use:enhance={() => async ({ result, update }) => { if (result.type === "success") editingSponsor = null; await update({ reset: false }); }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
                             <input type="hidden" name="id" value={sponsor.id} />
                             <input name="name" bind:value={editingSponsor.name} placeholder="Name" class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
                             <input name="url" bind:value={editingSponsor.url} placeholder="https://..." class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
@@ -93,14 +96,13 @@
         </div>
     </section>
 
-    <!-- Prizes Manager -->
     <section>
         <h2 class="text-xl font-bold text-secondary mb-4">Prizes</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-2">
                 {#each data.prizes as prize}
                     {#if editingPrize?.id === prize.id}
-                        <form method="POST" action="?/updatePrize" use:enhance={() => { return async ({ update }) => { editingPrize = null; await update(); }; }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
+                        <form method="POST" action="?/updatePrize" use:enhance={() => async ({ result, update }) => { if (result.type === "success") editingPrize = null; await update({ reset: false }); }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
                             <input type="hidden" name="id" value={prize.id} />
                             <input name="itemName" bind:value={editingPrize.itemName} placeholder="Item name" class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
                             <input name="detail" bind:value={editingPrize.detail} placeholder="Detail" class="w-full text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" />
@@ -177,18 +179,24 @@
         </div>
     </section>
 
-    <!-- Schedule Manager -->
     <section>
         <h2 class="text-xl font-bold text-secondary mb-4">Schedule</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-4">
+                {#if data.notInCalendar.length > 0}
+                    <div role="status" class="bg-castle-torchAmber/10 border border-castle-torchAmber/40 rounded-xl p-3 text-castle-torchAmber text-sm">
+                        <p class="font-bold">Missing from the calendar download:</p>
+                        <p class="mt-1">{data.notInCalendar.map((item) => `${item.event} (${item.day}, ${item.time})`).join('; ')}</p>
+                        <p class="mt-1">Use a day name and a time such as "Saturday" and "10:00 AM" or "2:00 - 3:30 PM".</p>
+                    </div>
+                {/if}
                 {#each days as day}
                     <div>
                         <h3 class="text-sm font-bold text-secondary/60 uppercase tracking-widest mb-2">{day}</h3>
                         <div class="space-y-1">
                             {#each data.schedule.filter((e: any) => e.day === day) as ev}
                                 {#if editingEvent?.id === ev.id}
-                                    <form method="POST" action="?/updateScheduleEvent" use:enhance={() => { return async ({ update }) => { editingEvent = null; await update(); }; }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
+                                    <form method="POST" action="?/updateScheduleEvent" use:enhance={() => async ({ result, update }) => { if (result.type === "success") editingEvent = null; await update({ reset: false }); }} class="bg-white/50 border border-accent/30 p-3 rounded-lg space-y-2">
                                         <input type="hidden" name="id" value={ev.id} />
                                         <div class="grid grid-cols-2 gap-2">
                                             <input name="day" bind:value={editingEvent.day} placeholder="Day" class="text-sm rounded border-secondary/20 px-2 py-1 text-black bg-white" required />
