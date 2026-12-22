@@ -6,7 +6,6 @@ import { auth } from '$lib/server/auth';
 
 export const load: PageServerLoad = async ({ parent }) => {
     const { session } = await parent();
-    if (!session) throw redirect(301, '/auth/login');
     const final = await Final.forJudge(session.user.id);
     if (!final.started) throw redirect(303, '/judge');
     return { final };

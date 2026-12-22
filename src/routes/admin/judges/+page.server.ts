@@ -6,17 +6,20 @@ import { parseTableList } from "judging-core/tables";
 import { prisma } from "$lib/server/prisma";
 import { Settings } from "$lib/server/settings";
 import { auth } from '$lib/server/auth';
+import { pendingInvites, removeRole, revokeInvite } from '$lib/server/invites';
+import { Role } from '$lib/server/roles';
 
 export const load: PageServerLoad = async () => {
-    const [judges, timePerTable, tracks, inputs, manual] = await Promise.all([
+    const [judges, timePerTable, tracks, inputs, manual, invites] = await Promise.all([
         Judging.getAllJudges(),
         Settings.getTimePerTable(),
         prisma.track.findMany({ orderBy: { name: 'asc' } }),
         Judging.capacityInputs(),
-        Judging.manualOverview()
+        Judging.manualOverview(),
+        pendingInvites(Role.JUDGE)
     ]);
     const capacity = inputs.endsAt ? capacityOutlook({ ...inputs, endsAt: inputs.endsAt }) : null;
-    return { judges, timePerTable, tracks, capacity, manual };
+    return { judges, timePerTable, tracks, capacity, manual, pendingInvites: invites };
 };
 
 export const actions: Actions = {
@@ -107,26 +110,21 @@ export const actions: Actions = {
         }
     },
     removeJudge: async ({ request }) => {
-        const session = await auth.api.getSession({ headers: request.headers });
-        if (!session || session.user.role !== 'staff') return fail(401, { error: 'Unauthorized' });
-
-        const form = await request.formData();
-        const userId = form.get("userId") as string;
-
-        if (!userId) return fail(400, { missing: true });
-
-        const user = await prisma.user.findUnique({ where: { id: userId } });
-        if (!user || user.role !== 'judge') return fail(400, { error: 'User not found or is not a judge' });
-
+        const userId = (await request.formData()).get("userId");
+        if (typeof userId !== 'string' || !userId) return fail(400, { error: 'Missing judge' });
         try {
-            await prisma.user.update({
-                where: { id: userId },
-                data: { role: "user" }
-            });
+            if (!await removeRole(userId, Role.JUDGE)) return fail(400, { error: 'User not found or is not a judge' });
+            await Judging.releaseJudge(userId);
             return { success: true };
         } catch (e) {
             console.error(e);
             return fail(500, { error: "Failed to remove judge" });
         }
+    },
+    revokeInvite: async ({ request }) => {
+        const inviteId = (await request.formData()).get("inviteId");
+        if (typeof inviteId !== 'string' || !inviteId) return fail(400, { error: 'Missing invitation' });
+        await revokeInvite(inviteId, Role.JUDGE);
+        return { success: true };
     }
 };

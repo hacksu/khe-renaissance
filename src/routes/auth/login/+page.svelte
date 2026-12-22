@@ -57,9 +57,14 @@
 
         <Card>
             <div class="p-6 flex flex-col gap-3">
+                {#if data.fromJudgeApp}
+                    <p role="status" class="text-sm text-castle-torchAmber border border-castle-torchAmber/40 rounded-md p-3">
+                        Judges: open the newest link in your invitation email. Links work for 24 hours. If yours has expired, ask staff to resend it.
+                    </p>
+                {/if}
                 <p class="text-center text-white/50 text-sm">Sign in to apply</p>
                 {#each data.providers as { name, provider, icon }}
-                    <Button onclick={async () => await authClient.signIn.social({ provider })}>
+                    <Button onclick={async () => await authClient.signIn.social({ provider, callbackURL: "/auth/login" })}>
                         <Icon icon={`logos:${icon}-icon`} class="text-lg" />
                         Continue with {name}
                     </Button>

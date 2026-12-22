@@ -3,13 +3,9 @@
     import Button from "$components/Button.svelte";
     import Modal from "$components/Modal.svelte";
     import Icon from "@iconify/svelte";
-    import { authClient } from "$lib/client";
+    import { sendInvite } from "$lib/invite";
     import { invalidateAll } from "$app/navigation";
-    import { env } from "$env/dynamic/public";
     import type { ActionData, PageData } from './$types';
-
-    const judgeAppUrl = (path: string) =>
-        `${(env.PUBLIC_JUDGE_APP_URL ?? "").replace(/\/$/, "")}${path}`;
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -55,45 +51,25 @@
         if (!newJudgeEmail) return;
         isAddingJudge = true;
         try {
-            await fetch("/api/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: newJudgeEmail, role: "judge" })
-            });
-            await authClient.signIn.magicLink({
-                email: newJudgeEmail,
-                callbackURL: judgeAppUrl("/judge"),
-                name: newJudgeEmail.split("@")[0]
-            });
+            await sendInvite(newJudgeEmail, "judge");
             alert("Invitation sent!");
             showAddJudgeModal = false;
             newJudgeEmail = "";
-            await invalidateAll();
         } catch (e) {
-            alert("Failed to send invitation");
-            console.error(e);
+            alert((e as Error).message);
         } finally {
             isAddingJudge = false;
+            await invalidateAll();
         }
     }
 
-    async function resendLink(judge: Judge) {
-        resendingId = judge.id;
+    async function resendLink(recipient: { id: string; email: string }) {
+        resendingId = recipient.id;
         try {
-            await fetch("/api/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: judge.email, role: "judge" })
-            });
-            await authClient.signIn.magicLink({
-                email: judge.email,
-                callbackURL: judgeAppUrl("/judge"),
-                name: judge.name
-            });
-            alert(`Magic link sent to ${judge.email}`);
+            await sendInvite(recipient.email, "judge");
+            alert(`Magic link sent to ${recipient.email}`);
         } catch (e) {
-            alert("Failed to send link");
-            console.error(e);
+            alert((e as Error).message);
         } finally {
             resendingId = null;
         }
@@ -309,6 +285,29 @@
             </tbody>
         </table>
     </div>
+
+    {#if data.pendingInvites.length > 0}
+        <section aria-labelledby="pending-heading" class="mt-8">
+            <h2 id="pending-heading" class="text-lg font-bold font-serif text-offwhite mb-1">Invited, not signed in yet</h2>
+            <p class="text-sm text-offwhite/60 mb-3">Sign-in links work for 24 hours. Resend the link if a judge says theirs expired.</p>
+            <ul class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 divide-y divide-castle-stoneMid/40 text-sm">
+                {#each data.pendingInvites as invite (invite.id)}
+                    <li class="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <span class="text-offwhite break-all">{invite.email}</span>
+                        <span class="flex gap-4">
+                            <button class="text-xs text-offwhite/70 hover:text-offwhite disabled:opacity-50" onclick={() => resendLink(invite)} disabled={resendingId === invite.id}>
+                                {resendingId === invite.id ? "Sending..." : "Resend link"}
+                            </button>
+                            <form method="POST" action="?/revokeInvite" use:enhance>
+                                <input type="hidden" name="inviteId" value={invite.id} />
+                                <button class="text-xs text-red-300 hover:text-red-200">Revoke</button>
+                            </form>
+                        </span>
+                    </li>
+                {/each}
+            </ul>
+        </section>
+    {/if}
 </div>
 
 <form method="POST" action="?/removeJudge" bind:this={removeJudgeForm} use:enhance class="hidden">

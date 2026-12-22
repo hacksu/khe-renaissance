@@ -3,67 +3,50 @@
     import Button from "$components/Button.svelte";
     import Modal from "$components/Modal.svelte";
     import Icon from "@iconify/svelte";
-    import { authClient } from "$lib/client";
+    import { sendInvite } from "$lib/invite";
     import { invalidateAll } from "$app/navigation";
+    import type { ActionData, PageData } from "./$types";
 
-    let { data } = $props();
+    let { data, form }: { data: PageData; form: ActionData } = $props();
 
     let showInviteModal = $state(false);
     let newStaffEmail = $state("");
     let isInviting = $state(false);
     let resendingId = $state<string | null>(null);
 
+    type Member = PageData["staffMembers"][number];
+    type Invite = PageData["pendingInvites"][number];
+
     async function inviteStaff() {
         if (!newStaffEmail) return;
         isInviting = true;
         try {
-            await fetch("/api/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: newStaffEmail, role: "staff" })
-            });
-            await authClient.signIn.magicLink({
-                email: newStaffEmail,
-                callbackURL: "/staff",
-                name: newStaffEmail.split("@")[0]
-            });
+            await sendInvite(newStaffEmail, "staff");
             alert("Staff invitation sent!");
             showInviteModal = false;
             newStaffEmail = "";
-            await invalidateAll();
         } catch (e) {
-            alert("Failed to send invitation");
-            console.error(e);
+            alert((e as Error).message);
         } finally {
             isInviting = false;
+            await invalidateAll();
         }
     }
 
-    async function resendLink(member: any) {
-        resendingId = member.id;
+    async function resendLink(recipient: { id: string; email: string }) {
+        resendingId = recipient.id;
         try {
-            await fetch("/api/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: member.email, role: "staff" })
-            });
-            await authClient.signIn.magicLink({
-                email: member.email,
-                callbackURL: "/staff",
-                name: member.name
-            });
-            alert(`Magic link sent to ${member.email}`);
+            await sendInvite(recipient.email, "staff");
+            alert(`Magic link sent to ${recipient.email}`);
         } catch (e) {
-            alert("Failed to send link");
-            console.error(e);
+            alert((e as Error).message);
         } finally {
             resendingId = null;
         }
     }
 
-    // Remove Staff State
     let showRemoveModal = $state(false);
-    let memberToRemove = $state<any>(null);
+    let memberToRemove = $state<Member | null>(null);
     let removeForm: HTMLFormElement;
 
     function handleRemoveConfirm() {
@@ -71,9 +54,8 @@
         showRemoveModal = false;
     }
 
-    // Revoke Invite State
     let showRevokeModal = $state(false);
-    let inviteToRevoke = $state<any>(null);
+    let inviteToRevoke = $state<Invite | null>(null);
     let revokeForm: HTMLFormElement;
 
     function handleRevokeConfirm() {
@@ -100,6 +82,10 @@
             <Icon icon="mdi:plus" /> Invite Staff
         </Button>
     </div>
+
+    {#if form?.error}
+        <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">{form.error}</p>
+    {/if}
 
     <div class="bg-white/60 backdrop-blur-md rounded-xl border border-secondary/10 shadow-sm overflow-hidden mb-6">
         <table class="w-full text-left text-sm">
@@ -159,7 +145,14 @@
                         <tr class="hover:bg-white/50 transition-colors">
                             <td class="p-4 text-secondary">{invite.email}</td>
                             <td class="p-4 text-secondary/50">{new Date(invite.createdAt).toLocaleDateString()}</td>
-                            <td class="p-4 text-right">
+                            <td class="p-4 text-right flex gap-1 justify-end">
+                                <Button
+                                    class="text-xs py-1 px-3 bg-blue-50 hover:bg-blue-100 text-blue-600 border-none shadow-none disabled:opacity-50"
+                                    onclick={() => resendLink(invite)}
+                                    disabled={resendingId === invite.id}
+                                >
+                                    {resendingId === invite.id ? "Sending..." : "Resend Link"}
+                                </Button>
                                 <Button
                                     class="text-xs py-1 px-3 bg-red-100 hover:bg-red-200 text-red-600 border-none shadow-none"
                                     onclick={() => { inviteToRevoke = invite; showRevokeModal = true; }}

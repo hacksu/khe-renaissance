@@ -9,7 +9,7 @@ const MAIN_APP_URL = () => env.MAIN_APP_URL || 'https://khe.io';
 export const load: LayoutServerLoad = async ({ request }) => {
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
-        throw redirect(303, `${MAIN_APP_URL()}/auth/login`);
+        throw redirect(303, `${MAIN_APP_URL()}/auth/login?judge`);
     }
 
     const role = session.user.role;
@@ -19,7 +19,7 @@ export const load: LayoutServerLoad = async ({ request }) => {
     }
 
     if (role !== Role.JUDGE) {
-        throw error(401, "You do not have the permissions to access the judging platform.");
+        throw error(403, "This account is not a judge. Open the link in your judge invitation email, or ask staff for a new one.");
     }
 
     return { session };

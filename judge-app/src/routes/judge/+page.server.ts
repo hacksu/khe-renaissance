@@ -8,7 +8,6 @@ import { Settings } from '$lib/server/settings';
 
 export const load: PageServerLoad = async ({ parent }) => {
     const { session } = await parent();
-    if (!session) throw redirect(301, '/auth/login');
 
     const judge = await prisma.user.findUnique({
         where: { id: session.user.id },
