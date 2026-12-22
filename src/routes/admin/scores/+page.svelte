@@ -2,6 +2,7 @@
     import { enhance } from "$app/forms";
     import { invalidateAll } from "$app/navigation";
     import { onMount, untrack } from "svelte";
+    import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
     import Icon from "@iconify/svelte";
     import type { ActionData, PageData } from './$types';
 
@@ -101,8 +102,8 @@
                 {/each}
             </div>
 
-            <form method="POST" action="?/sendFeedback" use:enhance={() => {
-                if (!confirm("Send feedback emails to all project teams? This cannot be undone.")) return ({ update }: { update: () => void }) => update();
+            <form method="POST" action="?/sendFeedback" use:enhance={({ cancel }) => {
+                if (!confirm(`${data.feedbackRun ? 'Feedback emails were already sent. Send them again' : 'Send feedback emails'} to all project teams? This cannot be undone.`)) { cancel(); return; }
                 isSendingFeedback = true;
                 return async ({ update }: { update: () => void }) => {
                     isSendingFeedback = false;
@@ -110,11 +111,11 @@
                 };
             }}>
                 <button
-                    disabled={isSendingFeedback}
+                    disabled={isSendingFeedback || data.feedbackRun?.running}
                     class="flex items-center gap-2 px-4 py-2 border border-castle-stoneMid text-offwhite rounded-lg hover:bg-castle-stoneMid/40 transition-colors font-bold text-sm disabled:opacity-50"
                 >
                     <Icon icon="mdi:email-send-outline" />
-                    {isSendingFeedback ? "Sending..." : "Send Feedback Emails"}
+                    {isSendingFeedback || data.feedbackRun?.running ? "Sending..." : "Send Feedback Emails"}
                 </button>
             </form>
 
@@ -145,6 +146,8 @@
             {form.message}
         </div>
     {/if}
+
+    <BulkEmailStatus run={data.feedbackRun} label="Feedback emails" />
 
     {#if !data.rankingSettled}
         <div role="alert" class="bg-castle-torchAmber/10 border border-castle-torchAmber/40 rounded-xl p-3 text-castle-torchAmber text-sm mb-4">
@@ -213,7 +216,13 @@
                     <h3 class="text-sm font-bold">Pending comparisons ({data.final.pendingComparisons.length})</h3>
                     <ul class="text-sm text-offwhite/70 space-y-1">
                         {#each data.final.pendingComparisons as comparison (comparison.id)}
-                            <li>{comparison.judgeName} — {comparison.projectAName} / {comparison.projectBName}</li>
+                            <li class="flex flex-wrap items-baseline gap-x-4">
+                                <span>{comparison.judgeName} — {comparison.projectAName} / {comparison.projectBName}</span>
+                                <form method="POST" action="?/discardComparison" use:enhance={confirmEnhance(`Discard ${comparison.judgeName}'s unfinished comparison? Only do this if they have left.`)}>
+                                    <input type="hidden" name="comparisonId" value={comparison.id} />
+                                    <button class="text-xs text-castle-torchAmber hover:underline">Discard</button>
+                                </form>
+                            </li>
                         {/each}
                     </ul>
                 </div>

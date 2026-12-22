@@ -262,6 +262,25 @@ export const Judging = {
 		});
 	},
 
+	releaseJudge: async (judgeId: string): Promise<void> => {
+		await lockedTransaction(async (tx) => {
+			const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+			await tx.tableVisit.updateMany({
+				where: { judgeId, status: { in: OPEN_STATUSES } },
+				data: { status: 'released', completedAt: now }
+			});
+			await tx.pairComparison.deleteMany({ where: { judgeId, results: { none: {} } } });
+			await tx.manualAssignment.deleteMany({ where: { judgeId } });
+		});
+	},
+
+	discardComparison: async (comparisonId: string): Promise<boolean> => {
+		return lockedTransaction(async (tx) => {
+			const { count } = await tx.pairComparison.deleteMany({ where: { id: comparisonId, results: { none: {} } } });
+			return count > 0;
+		});
+	},
+
 	startJudging: async (judgeId: string, visitId: string): Promise<TableVisit | null> => {
 		return lockedTransaction(async (tx) => {
 			const visit = await tx.tableVisit.findUnique({ where: { id: visitId } });

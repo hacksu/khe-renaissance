@@ -8,9 +8,16 @@
     import Modal from "$components/Modal.svelte";
     import { Utils } from "$lib/util";
     import { toCsv } from "$lib/exportUtils";
-    import { dropbox } from "better-auth/social-providers";
+    import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
+    import { invalidateAll } from "$app/navigation";
 
-    const { data } = $props();
+    const { data, form } = $props();
+
+    $effect(() => {
+        if (!data.reminderRun?.running) return;
+        const poll = setInterval(() => invalidateAll(), 3000);
+        return () => clearInterval(poll);
+    });
 
     let term = $state("");
     let statusFilter = $state<'all' | 'checked-in' | 'approved' | 'submitted' | 'not-submitted'>('all');
@@ -149,17 +156,15 @@
     onCancel={() => showReminderModal = false}
 />
 
-<form method="POST" action="?/sendReminders" bind:this={reminderForm} use:enhance={() => {
-    return async ({ result }) => {
-        if (result.type === 'success' && result.data) {
-             alert(`Successfully processed ${result.data.sentCount} reminder emails.`);
-        }
-    }
-}} class="hidden">
+<form method="POST" action="?/sendReminders" bind:this={reminderForm} use:enhance class="hidden">
 </form>
 
 <div class="min-h-screen flex">
     <div class="p-2 mt-24 w-full h-full">
+        {#if form?.message}
+            <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">{form.message}</p>
+        {/if}
+        <BulkEmailStatus run={data.reminderRun} label="Reminder emails" />
         <div class="mb-4 p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-semibold text-gray-800">Applications</h2>
@@ -199,6 +204,7 @@
                     </a>
                     <button
                         onclick={() => showReminderModal = true}
+                        disabled={data.reminderRun?.running}
                         class="px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-md hover:bg-yellow-700 transition-colors"
                     >
                         Send Reminder Emails

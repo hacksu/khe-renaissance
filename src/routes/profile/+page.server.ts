@@ -1,7 +1,8 @@
 import { auth } from "$lib/server/auth";
 import { prisma } from "$lib/server/prisma";
+import { Role } from "$lib/server/roles";
 import { Utils } from "$lib/util";
-import { sendApprovalEmail, sendApprovalRevokedEmail } from "$lib/server/email";
+import { sendApprovalRevokedEmail } from "$lib/server/email";
 import { error, redirect, type Actions } from "@sveltejs/kit";
 import fs from "fs/promises";
 import countries from "../../assets/json/countries.json";
@@ -12,6 +13,9 @@ const PHONE_RE    = /^\+?[\d\s\-().]{7,15}$/;
 const GITHUB_RE   = /^https:\/\/github\.com\/.+/i;
 const LINKEDIN_RE = /^https:\/\/(www\.)?linkedin\.com\/in\/.+/;
 const URL_RE      = /^https?:\/\/.+\..+/;
+
+const notifyRevoked = (email: string) =>
+  sendApprovalRevokedEmail(email).catch((e) => console.error("Failed to send revocation email", e));
 
 const saveApplication = async (userId: string, form: FormData) => {
   const formValues = Utils.formToDict(form);
@@ -144,7 +148,7 @@ export const actions: Actions = {
         where: { id: application.id },
         data: { approved: false, submitted: false },
       });
-      await sendApprovalRevokedEmail(application.email);
+      await notifyRevoked(application.email);
     }
   },
   submit: async ({ request }) => {
@@ -188,7 +192,7 @@ export const actions: Actions = {
     });
 
     if (wasApproved) {
-      await sendApprovalRevokedEmail(application.email);
+      await notifyRevoked(application.email);
     }
   },
 };
@@ -196,7 +200,10 @@ export const actions: Actions = {
 export const load: PageServerLoad = async ({ request }) => {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
-    throw redirect(301, "/auth/login");
+    throw redirect(303, "/auth/login");
+  }
+  if (session.user.role === Role.JUDGE) {
+    throw redirect(303, "/judge");
   }
 
   const userId = session.user.id;

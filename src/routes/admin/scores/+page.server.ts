@@ -1,8 +1,8 @@
 import type { Actions, PageServerLoad } from './$types';
 import { fail } from '@sveltejs/kit';
 import { DEFAULT_FINALISTS, Final, Judging, JudgingInputError } from '$lib/server/judging';
-import { sendProjectFeedbackEmails } from '$lib/server/email';
-import { prisma } from '$lib/server/prisma';
+import { bulkEmailRun, startBulkEmail } from '$lib/server/bulk-email';
+import { feedbackEmails, sendFeedbackEmail } from '$lib/server/email';
 import { auth } from '$lib/server/auth';
 import { TRACK_FIT_MIN_RATINGS, TRACK_FIT_THRESHOLD, trackPrizeEligibility, waivedTrackFitCutoffs } from 'judging-core/criteria';
 import { overallPodium } from 'judging-core/ranking';
@@ -41,6 +41,7 @@ export const load: PageServerLoad = async () => {
         rankingSettled,
         final,
         podium,
+        feedbackRun: bulkEmailRun('feedback'),
         defaultFinalists: DEFAULT_FINALISTS,
         trackFitThreshold: TRACK_FIT_THRESHOLD,
         trackFitMinRatings: TRACK_FIT_MIN_RATINGS
@@ -76,12 +77,14 @@ export const actions: Actions = {
         }
     },
     sendFeedback: async () => {
-        try {
-            const projects = await prisma.project.findMany({ select: { id: true } });
-            await Promise.all(projects.map(p => sendProjectFeedbackEmails(p.id)));
-        } catch (e) {
-            return fail(500, { message: 'Failed to send feedback emails' });
+        if (!startBulkEmail('feedback', await feedbackEmails(), sendFeedbackEmail)) {
+            return fail(409, { message: 'Feedback emails are already being sent.' });
         }
+    },
+    discardComparison: async ({ request }) => {
+        const comparisonId = (await request.formData()).get('comparisonId');
+        if (typeof comparisonId !== 'string' || !comparisonId) return fail(400, { message: 'Missing comparison.' });
+        if (!await Judging.discardComparison(comparisonId)) return fail(409, { message: 'That comparison was already submitted or removed.' });
     },
     closeRoundOne: async ({ request }) => {
         const denied = await requireStaff(request);
