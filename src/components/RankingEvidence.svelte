@@ -2,7 +2,7 @@
     import Icon from "@iconify/svelte";
     import { MIN_JUDGES_PER_TEAM, evidenceIsSolid, rankingEvidence, type EvidenceRow } from "judging-core/evidence";
 
-    let { rows, roundOneClosed }: { rows: EvidenceRow[]; roundOneClosed: boolean } = $props();
+    let { rows, stage }: { rows: EvidenceRow[]; stage: "judging" | "closed" | "final" } = $props();
 
     const evidence = $derived(rankingEvidence(rows));
     const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -26,7 +26,9 @@
                 {#if evidence.groups.length > 0}
                     <li>
                         <p><span class="font-bold text-offwhite">The ranking is split into {evidence.groups.length} separate groups.</span> No judge has compared a team in one group with a team in another, so the order between groups is a guess.</p>
-                        <p class="mt-1">{roundOneClosed ? "Resume round 1 and send" : "Send"} one judge to a table in each group to connect them.</p>
+                        {#if stage !== "final"}
+                            <p class="mt-1">{stage === "closed" ? "Resume round 1 and send" : "Send"} one judge to a table in each group to connect them.</p>
+                        {/if}
                         <details class="mt-1">
                             <summary class="cursor-pointer text-castle-torchAmber">Show groups</summary>
                             <ol class="mt-2 space-y-1">
@@ -48,7 +50,7 @@
                 {/if}
                 {#if evidence.notCompared.length > 0}
                     <li>
-                        <p><span class="font-bold text-offwhite">{count(evidence.notCompared.length, "team has", "teams have")} not been compared yet.</span> {evidence.notCompared.length === 1 ? "It is" : "They are"} unranked and cannot reach the final.</p>
+                        <p><span class="font-bold text-offwhite">{count(evidence.notCompared.length, "team has", "teams have")} not been compared yet.</span> {evidence.notCompared.length === 1 ? "It is" : "They are"} unranked{stage === "final" ? "" : " and cannot reach the final"}.</p>
                         <details class="mt-1">
                             <summary class="cursor-pointer text-castle-torchAmber">Show teams</summary>
                             <p class="mt-2">{list(evidence.notCompared)}</p>

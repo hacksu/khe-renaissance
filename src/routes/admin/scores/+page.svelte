@@ -1,7 +1,7 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
-    import { invalidateAll } from "$app/navigation";
-    import { onMount, untrack } from "svelte";
+    import { untrack } from "svelte";
+    import AutoRefresh from "$components/AutoRefresh.svelte";
     import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
     import RankingEvidence from "$components/RankingEvidence.svelte";
     import { MIN_JUDGES_PER_TEAM, finalistCautions, rankingEvidence } from "judging-core/evidence";
@@ -47,9 +47,11 @@
 
     const lockMessage = () => {
         const cautions = finalistCautions(allRows, finalistCount);
+        const ranked = allRows.filter((row) => row.coreScore !== null).length;
+        const lock = finalistCount >= ranked ? `Lock all ${ranked} ranked teams as finalists` : `Lock the top ${finalistCount} teams as finalists`;
         return cautions.length === 0
-            ? 'Lock finalists using the completed round 1 scores?'
-            : `This ranking has weak evidence.\n\n${cautions.join('\n\n')}\n\nLock finalists anyway?`;
+            ? `${lock} using the completed round 1 scores?`
+            : `This ranking has weak evidence.\n\n${cautions.join('\n\n')}\n\n${lock} anyway?`;
     };
 
     const rankIn = (results: ScoreRow[], index: number) => {
@@ -99,11 +101,9 @@
     };
     const finalButton = "flex items-center gap-2 px-4 py-2 border border-castle-stoneMid text-offwhite rounded-lg hover:bg-castle-stoneMid/40 transition-colors font-bold text-sm";
 
-    onMount(() => {
-        const interval = setInterval(() => invalidateAll(), 5000);
-        return () => clearInterval(interval);
-    });
 </script>
+
+<AutoRefresh every={5_000} />
 
 <div class="p-6 pt-24 min-h-screen text-offwhite">
     <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
@@ -316,7 +316,7 @@
     </section>
 
     {#if viewMode !== 'theme'}
-        <RankingEvidence rows={allRows} roundOneClosed={data.final.roundOneClosed} />
+        <RankingEvidence rows={allRows} stage={data.final.started ? "final" : data.final.roundOneClosed ? "closed" : "judging"} />
     {/if}
 
     {#if viewMode === 'tracks'}
@@ -494,10 +494,15 @@
             {#each Object.entries(data.results).filter(([, results]) => results.some((result) => result.trackId !== null)) as [track, results]}
                 {@const eligible = results.filter((result) => result.trackEligibility === 'eligible' && !podiumPlace.has(result.id))}
                 {@const excluded = results.filter((result) => result.trackEligibility !== 'eligible' || podiumPlace.has(result.id))}
+                {@const bestEligible = Math.max(-Infinity, ...eligible.map((result) => result.coreScore ?? -Infinity))}
+                {@const awaitingRatings = excluded.filter((result) => result.trackEligibility === 'pending' && !podiumPlace.has(result.id) && result.coreScore !== null && result.coreScore > bestEligible)}
                 <section class="space-y-3">
                     <h2 class="text-xl font-bold font-serif text-offwhite">{track}</h2>
                     {#if results.some((result) => result.trackFitCutoffWaived)}
                         <p class="text-sm text-offwhite/70">No ranked non-podium team meets {data.trackFitThreshold}/5. Cutoff waived; {data.trackFitMinRatings} Track Fit ratings still required.</p>
+                    {/if}
+                    {#if awaitingRatings.length > 0}
+                        <p class="text-sm text-castle-torchAmber">{awaitingRatings.map((result) => result.name).join(', ')} {awaitingRatings.length === 1 ? 'ranks' : 'rank'} higher on quality but {awaitingRatings.length === 1 ? 'needs' : 'need'} {data.trackFitMinRatings} Track Fit ratings to win this prize.</p>
                     {/if}
                     {#if eligible.length > 0}
                         {@render resultsTable(getSortedResults(eligible), false, true)}
