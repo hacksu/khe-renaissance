@@ -15,6 +15,7 @@
 		"prod:start": "bunx prisma migrate deploy && bun ./build/index.js",
 		"db:push": "bunx prisma db push",
 		"db:deploy": "bunx prisma migrate deploy",
+		"test": "bun test",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"acquire-urls": "hostile set 127.0.0.1 localhost.khe.io"

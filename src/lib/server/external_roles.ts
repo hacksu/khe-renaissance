@@ -2,6 +2,7 @@ import type { Session } from "better-auth";
 import type { SocialProvider } from "better-auth/social-providers";
 import { auth } from "./auth";
 import { prisma } from "./prisma";
+import { Role } from "./roles";
 
 const DISCORD_GUILD_ID = "632634799303032852";
 const DISCORD_ROLES = ["1239730741882130542", "634455003834089513", "1362900867186950274"]
@@ -33,12 +34,6 @@ const handlers: Partial<Record<SocialProvider, ExternalRoleHandler>> = {
         const actualRoles: string[] = member.roles ?? [];
         return actualRoles.some((role: string) => DISCORD_ROLES.includes(role)) ? Role.STAFF : Role.USER;
     }
-}
-
-export enum Role {
-    USER = "user",
-    STAFF = "staff",
-    JUDGE = "judge"
 }
 
 export const getRole = async (provider: SocialProvider, request: Request, session: Session, currentRole?: string | null): Promise<Role> => {

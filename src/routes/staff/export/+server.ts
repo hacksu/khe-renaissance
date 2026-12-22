@@ -1,6 +1,6 @@
 import { auth } from "$lib/server/auth";
 import { prisma } from "$lib/server/prisma";
-import { Role } from "$lib/server/external_roles";
+import { Role } from "$lib/server/roles";
 import { toCsv } from "$lib/exportUtils";
 import { error } from "@sveltejs/kit";
 import type { RequestEvent } from "@sveltejs/kit";

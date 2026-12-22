@@ -1,6 +1,6 @@
 import { json, error } from "@sveltejs/kit";
 import { auth } from "$lib/server/auth";
-import { Role } from "$lib/server/external_roles";
+import { Role } from "$lib/server/roles";
 import { prisma } from "$lib/server/prisma";
 import type { RequestHandler } from "./$types";
 
