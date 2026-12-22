@@ -167,10 +167,6 @@ const explain = (e: unknown) => {
 
 export const actions: Actions = {
   save: async ({ request }) => {
-    if (Utils.hasApplicationsClosed()) {
-      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
-    }
-
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       throw error(401, "Your session has expired. Please re-login.");
@@ -191,10 +187,6 @@ export const actions: Actions = {
     }
   },
   submit: async ({ request }) => {
-    if (Utils.hasApplicationsClosed()) {
-      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
-    }
-
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       throw error(401, "Your session has expired. Please re-login.");
@@ -218,10 +210,6 @@ export const actions: Actions = {
   },
 
   unsubmit: async ({ request }) => {
-    if (Utils.hasApplicationsClosed()) {
-      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
-    }
-
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       throw error(401, "Your session has expired. Please re-login.");
@@ -253,32 +241,16 @@ export const load: PageServerLoad = async ({ request }) => {
   }
 
   const userId = session.user.id;
-  const applicationsClosed = Utils.hasApplicationsClosed();
-
-  let application = await prisma.application
-    .findUnique({
-      where: { userId },
-      omit: { userId: true },
-    })
-    .catch((_) => null);
-
-  if (!application && !applicationsClosed) {
-    application = await prisma.application.create({ data: { userId } });
+  const ownApplication = { where: { userId }, omit: { userId: true } } as const;
+  let application = await prisma.application.findUnique(ownApplication);
+  if (!application) {
+    await prisma.application.createMany({ data: { userId }, skipDuplicates: true });
+    application = await prisma.application.findUniqueOrThrow(ownApplication);
   }
 
-  let hasResume = false;
-  try {
-    if (application) {
-      await fs.access(`./resumes/${application.id}.pdf`);
-    } else {
-      throw new Error("No application");
-    }
-    hasResume = true;
-  } catch {
-    hasResume = false;
-  }
+  const hasResume = await fs.access(`./resumes/${application.id}.pdf`).then(() => true, () => false);
 
   const sortedSchools = [...schools].sort((a, b) => a.localeCompare(b));
 
-  return { schools: sortedSchools, application, countries, hasResume, applicationsClosed };
+  return { schools: sortedSchools, application, countries, hasResume };
 };
