@@ -3,19 +3,18 @@
     import Icon from "@iconify/svelte";
 
     let links = [
-        { href: "/staff", label: "Dashboard", icon: "mdi:view-dashboard" },
+        { href: "/staff", label: "Applicants", icon: "mdi:badge-account-horizontal" },
         { href: "/staff/metrics", label: "Metrics", icon: "mdi:chart-bar" },
-        { href: "/staff/teams", label: "Team Management", icon: "mdi:gavel" },
+        { href: "/staff/teams", label: "Teams", icon: "mdi:account-multiple" },
+        { href: "/admin/judges", label: "Judging", icon: "mdi:gavel" },
     ];
 </script>
 
 <div class="min-h-screen flex flex-col relative pb-20">
-    <!-- Main Content Slot -->
     <div class="flex-1">
         <slot />
     </div>
 
-    <!-- Fixed Bottom Staff Navigation -->
     <div class="fixed bottom-0 w-full bg-castle-mortar/95 backdrop-blur-md border-t border-castle-stoneMid/30 shadow-lg z-50">
         <div class="max-w-4xl mx-auto flex justify-around p-2">
             {#each links as link}

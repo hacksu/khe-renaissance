@@ -2,7 +2,6 @@
     import { enhance } from "$app/forms";
     import Button from "$components/Button.svelte";
     import Modal from "$components/Modal.svelte";
-    import Icon from "@iconify/svelte";
     import { sendInvite } from "$lib/invite";
     import { invalidateAll } from "$app/navigation";
     import type { ActionData, PageData } from "./$types";
@@ -73,54 +72,54 @@
 </form>
 
 <div class="p-6 pt-24 min-h-screen">
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-bold font-serif text-secondary">Staff Team</h1>
-            <p class="text-secondary/70">Manage staff members and send invitations.</p>
+            <h1 class="text-3xl font-bold font-serif text-offwhite">Staff</h1>
+            <p class="text-offwhite/70">Manage staff members and send invitations.</p>
         </div>
-        <Button onclick={() => showInviteModal = true} class="bg-primary text-white">
-            <Icon icon="mdi:plus" /> Invite Staff
-        </Button>
+        <div>
+            <Button onclick={() => showInviteModal = true} class="px-4 whitespace-nowrap font-bold text-castle-skyDeep">Invite Staff</Button>
+        </div>
     </div>
 
     {#if form?.error}
         <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">{form.error}</p>
     {/if}
 
-    <div class="bg-white/60 backdrop-blur-md rounded-xl border border-secondary/10 shadow-sm overflow-hidden mb-6">
+    <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 shadow-sm overflow-x-auto mb-6">
         <table class="w-full text-left text-sm">
-            <thead class="bg-secondary/5 border-b border-secondary/10 text-secondary/60 uppercase tracking-widest text-xs">
+            <thead class="bg-white/10 border-b border-castle-stoneMid/60 text-offwhite/60 uppercase tracking-widest text-xs">
                 <tr>
                     <th class="p-4 font-bold">Name</th>
                     <th class="p-4 font-bold">Email</th>
                     <th class="p-4 font-bold text-right">Actions</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-secondary/5">
+            <tbody class="divide-y divide-castle-stoneMid/40">
                 {#each data.staffMembers as member}
-                    <tr class="hover:bg-white/50 transition-colors">
-                        <td class="p-4 font-bold text-secondary">{member.name}</td>
-                        <td class="p-4 text-secondary/70">{member.email}</td>
-                        <td class="p-4 text-right flex gap-1 justify-end">
-                            <Button
-                                class="text-xs py-1 px-3 bg-blue-50 hover:bg-blue-100 text-blue-600 border-none shadow-none disabled:opacity-50"
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="p-4 font-bold text-offwhite">{member.name}</td>
+                        <td class="p-4 text-offwhite/70">{member.email}</td>
+                        <td class="p-4 text-right space-x-4 whitespace-nowrap">
+                            <button
+                                class="text-xs text-offwhite/70 hover:text-offwhite disabled:opacity-50"
                                 onclick={() => resendLink(member)}
                                 disabled={resendingId === member.id}
                             >
                                 {resendingId === member.id ? "Sending..." : "Resend Link"}
-                            </Button>
-                            <Button
-                                class="text-xs py-1 px-3 bg-red-100 hover:bg-red-200 text-red-600 border-none shadow-none"
+                            </button>
+                            <button
+                                class="text-xs text-red-300 hover:text-red-200"
                                 onclick={() => { memberToRemove = member; showRemoveModal = true; }}
                             >
                                 Remove
-                            </Button>
+                            </button>
                         </td>
                     </tr>
                 {/each}
                 {#if data.staffMembers.length === 0}
                     <tr>
-                        <td colspan="3" class="p-8 text-center text-secondary/40 italic">
+                        <td colspan="3" class="p-8 text-center text-offwhite/60 italic">
                             No staff members found.
                         </td>
                     </tr>
@@ -130,35 +129,35 @@
     </div>
 
     {#if data.pendingInvites.length > 0}
-        <h2 class="text-lg font-bold font-serif text-secondary mb-3">Pending Invitations</h2>
-        <div class="bg-white/60 backdrop-blur-md rounded-xl border border-secondary/10 shadow-sm overflow-hidden">
+        <h2 class="text-lg font-bold font-serif text-offwhite mb-3">Pending Invitations</h2>
+        <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 shadow-sm overflow-x-auto">
             <table class="w-full text-left text-sm">
-                <thead class="bg-secondary/5 border-b border-secondary/10 text-secondary/60 uppercase tracking-widest text-xs">
+                <thead class="bg-white/10 border-b border-castle-stoneMid/60 text-offwhite/60 uppercase tracking-widest text-xs">
                     <tr>
                         <th class="p-4 font-bold">Email</th>
                         <th class="p-4 font-bold">Invited</th>
                         <th class="p-4 font-bold text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-secondary/5">
+                <tbody class="divide-y divide-castle-stoneMid/40">
                     {#each data.pendingInvites as invite}
-                        <tr class="hover:bg-white/50 transition-colors">
-                            <td class="p-4 text-secondary">{invite.email}</td>
-                            <td class="p-4 text-secondary/50">{new Date(invite.createdAt).toLocaleDateString()}</td>
-                            <td class="p-4 text-right flex gap-1 justify-end">
-                                <Button
-                                    class="text-xs py-1 px-3 bg-blue-50 hover:bg-blue-100 text-blue-600 border-none shadow-none disabled:opacity-50"
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="p-4 text-offwhite">{invite.email}</td>
+                            <td class="p-4 text-offwhite/60">{new Date(invite.createdAt).toLocaleDateString()}</td>
+                            <td class="p-4 text-right space-x-4 whitespace-nowrap">
+                                <button
+                                    class="text-xs text-offwhite/70 hover:text-offwhite disabled:opacity-50"
                                     onclick={() => resendLink(invite)}
                                     disabled={resendingId === invite.id}
                                 >
                                     {resendingId === invite.id ? "Sending..." : "Resend Link"}
-                                </Button>
-                                <Button
-                                    class="text-xs py-1 px-3 bg-red-100 hover:bg-red-200 text-red-600 border-none shadow-none"
+                                </button>
+                                <button
+                                    class="text-xs text-red-300 hover:text-red-200"
                                     onclick={() => { inviteToRevoke = invite; showRevokeModal = true; }}
                                 >
                                     Revoke
-                                </Button>
+                                </button>
                             </td>
                         </tr>
                     {/each}

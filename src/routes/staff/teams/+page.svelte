@@ -102,12 +102,14 @@
 
 <div class="p-6 pt-24 min-h-screen">
     
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-bold font-serif text-secondary">Judging Management</h1>
-            <p class="text-secondary/70">Create teams and assign participants.</p>
+            <h1 class="text-3xl font-bold font-serif text-offwhite">Teams</h1>
+            <p class="text-offwhite/70">Create teams and assign participants.</p>
         </div>
-        <Button onclick={() => { createTableNumber = String(data.nextTableNumber); showCreateModal = true; }}>+ Create Team</Button>
+        <div>
+            <Button class="px-4 whitespace-nowrap font-bold text-castle-skyDeep" onclick={() => { createTableNumber = String(data.nextTableNumber); showCreateModal = true; }}>Create Team</Button>
+        </div>
     </div>
 
     {#if form?.error}
@@ -116,38 +118,36 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         
-        <!-- Projects Grid -->
         <div class="lg:col-span-2 space-y-4">
              <div class="flex justify-between items-end">
-                <h2 class="font-bold text-lg text-secondary uppercase tracking-widest">Teams ({data.projects.length})</h2>
-                <!-- Future: Sorting/Filtering controls -->
+                <h2 class="font-bold text-lg text-offwhite uppercase tracking-widest">Teams ({data.projects.length})</h2>
              </div>
              
              {#if data.projects.length === 0}
-                <div in:fade class="p-12 text-center border-2 border-dashed border-secondary/20 rounded-xl">
-                    <p class="text-secondary/50 font-bold text-lg mb-2">No Teams Created Yet</p>
-                    <p class="text-secondary/40 text-sm">Click "Create Team" to get started.</p>
+                <div in:fade class="p-12 text-center border-2 border-dashed border-castle-stoneMid/60 rounded-xl">
+                    <p class="text-offwhite/60 font-bold text-lg mb-2">No Teams Created Yet</p>
+                    <p class="text-offwhite/60 text-sm">Click "Create Team" to get started.</p>
                 </div>
              {/if}
 
              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {#each data.projects as project (project.id)}
-                    <div in:slide|local class="bg-white/60 backdrop-blur-md rounded-xl border border-secondary/10 shadow-sm h-full flex flex-col transition-all hover:shadow-md">
+                    <div in:slide|local class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 shadow-sm h-full flex flex-col transition-all hover:shadow-md">
                         <div class="p-4 flex flex-col h-full">
                             <div class="flex justify-between items-start mb-3">
                                 <div>
-                                    <h3 class="font-bold text-xl text-secondary leading-tight">
-                                        {project.name}{#if project.tableNumber} <span class="font-normal text-secondary/50">(#{project.tableNumber})</span>{/if}
+                                    <h3 class="font-bold text-xl text-offwhite leading-tight">
+                                        {project.name}{#if project.tableNumber} <span class="ml-1.5 font-normal text-offwhite/60">#{project.tableNumber}</span>{/if}
                                     </h3>
-                                    <div class="flex flex-wrap gap-2 text-xs font-mono text-secondary/60 mt-1">
-                                        <span class="bg-secondary/5 px-1.5 py-0.5 rounded">{project.track}</span>
+                                    <div class="flex flex-wrap gap-2 text-xs font-mono text-offwhite/60 mt-1">
+                                        <span class="bg-white/10 px-1.5 py-0.5 rounded">{project.track}</span>
                                     </div>
                                 </div>
                                 <div class="flex gap-1">
-                                    <button class="text-secondary/30 hover:text-accent transition-colors p-1" title="Edit Project" onclick={() => openEditProject(project)}>
+                                    <button class="text-offwhite/60 hover:text-accent transition-colors p-1" title="Edit Project" onclick={() => openEditProject(project)}>
                                         <Icon icon="mdi:pencil" width="18" />
                                     </button>
-                                    <button class="text-secondary/30 hover:text-red-500 transition-colors p-1" title="Delete Team" onclick={() => openDeleteProject(project)}>
+                                    <button class="text-offwhite/60 hover:text-red-300 transition-colors p-1" title="Delete Team" onclick={() => openDeleteProject(project)}>
                                         <Icon icon="mdi:trash-can-outline" width="18" />
                                     </button>
                                 </div>
@@ -158,19 +158,19 @@
                             <div class="flex-1 space-y-2">
                                 {#if project.members.length === 0}
                                     <div class="py-4 text-center">
-                                        <p class="text-sm text-secondary/40 italic">No members assigned</p>
+                                        <p class="text-sm text-offwhite/60 italic">No members assigned</p>
                                     </div>
                                 {:else}
                                     <div class="space-y-1">
                                         {#each project.members as member (member.id)}
-                                            <div transition:slide|local class="flex justify-between items-center bg-white/50 border border-secondary/5 rounded-md px-2 py-1.5 text-sm group">
+                                            <div transition:slide|local class="flex justify-between items-center bg-castle-stoneDark/60 border border-castle-stoneMid/60 rounded-md px-2 py-1.5 text-sm group">
                                                 <div class="flex flex-col overflow-hidden">
-                                                    <span class="truncate font-medium text-secondary">{Utils.concatExclude(" ", member.firstName, member.lastName)}</span>
-                                                    <span class="truncate text-[10px] text-secondary/50">{member.email}</span>
+                                                    <span class="truncate font-medium text-offwhite">{Utils.concatExclude(" ", member.firstName, member.lastName)}</span>
+                                                    <span class="truncate text-[10px] text-offwhite/60">{member.email}</span>
                                                 </div>
                                                 <form method="POST" action="?/removeParticipant" use:enhance={handleEnhance} class="flex-shrink-0">
                                                     <input type="hidden" name="applicationId" value={member.id} />
-                                                    <button class="text-red-400 hover:text-red-600 p-1 rounded-full hover:bg-red-50" title="Remove Member" disabled={isSubmitting}>
+                                                    <button class="text-red-300 hover:text-red-200 p-1 rounded-full hover:bg-red-500/10" title="Remove Member" disabled={isSubmitting}>
                                                         <Icon icon="mdi:close" width="16" />
                                                     </button>
                                                 </form>
@@ -180,9 +180,9 @@
                                 {/if}
                             </div>
 
-                            <div class="mt-4 pt-3 border-t border-secondary/10">
+                            <div class="mt-4 pt-3 border-t border-castle-stoneMid/60">
                                 <Button 
-                                    class="w-full text-xs py-2 bg-secondary/10 hover:bg-secondary/20 text-secondary border-none shadow-none" 
+                                    class="w-full text-xs py-2 bg-white/10 hover:bg-white/10 text-offwhite border-none shadow-none" 
                                     onclick={() => openAddMember(project)}
                                 >
                                     + Add Member
@@ -194,35 +194,33 @@
              </div>
         </div>
 
-        <!-- Unassigned Sidebar -->
-        <div class="lg:sticky lg:top-24 bg-white/60 backdrop-blur-md rounded-xl border border-secondary/10 shadow-sm flex flex-col h-[calc(100vh-8rem)]">
-            <div class="p-4 border-b border-secondary/5">
-                <h2 class="font-bold text-sm text-secondary uppercase tracking-widest mb-1">Unassigned Pool</h2>
+        <div class="lg:sticky lg:top-24 bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 shadow-sm flex flex-col max-h-[60vh] lg:max-h-[calc(100vh-14rem)]">
+            <div class="p-4 border-b border-castle-stoneMid/60">
+                <h2 class="font-bold text-sm text-offwhite uppercase tracking-widest mb-1">Unassigned Pool</h2>
                 <div class="flex justify-between items-end">
-                     <p class="text-xs text-secondary/60">Checked-in but without a team</p>
-                     <span class="bg-secondary/10 text-secondary text-xs font-bold px-2 py-0.5 rounded-full">{data.unassignedParticipants.length}</span>
+                     <p class="text-xs text-offwhite/60">Checked-in but without a team</p>
+                     <span class="bg-white/10 text-offwhite text-xs font-bold px-2 py-0.5 rounded-full">{data.unassignedParticipants.length}</span>
                 </div>
             </div>
             
-            <div class="p-3 bg-secondary/5">
+            <div class="p-3 bg-white/10">
                 <Input placeholder="Search people..." bind:value={searchTerm} class="bg-white border-none shadow-sm text-sm" />
             </div>
             
             <div class="overflow-y-auto flex-1 p-2 space-y-2">
                 {#each filteredUnassigned as person}
-                    <div class="p-3 bg-white hover:bg-white/80 rounded-lg border border-secondary/5 shadow-sm transition-all group">
+                    <div class="p-3 bg-white/5 hover:bg-white/10 rounded-lg border border-castle-stoneMid/60 shadow-sm transition-all group">
                         <div class="flex justify-between items-start">
-                            <p class="font-bold text-sm text-secondary">{Utils.concatExclude(" ", person.firstName, person.lastName)}</p>
-                            <!-- Potential Quick Action -->
+                            <p class="font-bold text-sm text-offwhite">{Utils.concatExclude(" ", person.firstName, person.lastName)}</p>
                         </div>
-                        <p class="text-xs text-secondary/60 truncate">{person.email}</p>
+                        <p class="text-xs text-offwhite/60 truncate">{person.email}</p>
                         {#if person.school}
-                            <p class="text-[10px] text-secondary/40 font-mono mt-1 uppercase tracking-wide truncate">{person.school}</p>
+                            <p class="text-[10px] text-offwhite/60 font-mono mt-1 uppercase tracking-wide truncate">{person.school}</p>
                         {/if}
                     </div>
                 {/each}
                  {#if filteredUnassigned.length === 0}
-                    <div class="h-full flex flex-col items-center justify-center text-center p-4 text-secondary/40">
+                    <div class="h-full flex flex-col items-center justify-center text-center p-4 text-offwhite/60">
                         <Icon icon="mdi:account-off-outline" width="32" class="mb-2 opacity-50" />
                         <p class="text-sm">No matches found</p>
                     </div>
@@ -232,7 +230,6 @@
     </div>
 </div>
 
-<!-- Create Project Modal -->
 <Modal
     open={showCreateModal}
     title="Create New Team"
@@ -246,7 +243,7 @@
         <Input name="name" label="Team Name" placeholder="e.g. The Hackers" required />
         <div class="grid grid-cols-2 gap-4">
              <div class="space-y-1">
-                <label for="create-project-track" class="text-sm font-bold text-secondary">Track</label>
+                <label for="create-project-track" class="text-sm font-bold text-offwhite">Track</label>
                 <select id="create-project-track" name="track" class="w-full rounded-md border-gray-300 shadow-sm focus:border-accent focus:ring-accent text-black">
                     <option value="">No track</option>
                     {#each data.tracks as track}
@@ -257,14 +254,13 @@
             <div class="space-y-1">
                 <Input name="tableNumber" label="Table #" bind:value={createTableNumber} />
                 {#if form?.duplicateTableNumber}
-                    <p class="text-xs text-red-500">Table #{form.tableNumber} is already taken.</p>
+                    <p class="text-xs text-red-300">Table #{form.tableNumber} is already taken.</p>
                 {/if}
             </div>
         </div>
     </form>
 </Modal>
 
-<!-- Add Member Modal -->
 <Modal
     open={showAddMemberModal}
     title={`Add Member to ${selectedProjectForAdd?.name || 'Team'}`}
@@ -276,26 +272,25 @@
         <Input placeholder="Search to add..." bind:value={searchTerm} />
         <div class="overflow-y-auto flex-1 space-y-1 p-1">
             {#each filteredUnassigned as person}
-                <form method="POST" action="?/assignParticipant" use:enhance class="flex justify-between items-center p-2 hover:bg-secondary/5 rounded group">
+                <form method="POST" action="?/assignParticipant" use:enhance class="flex justify-between items-center p-2 hover:bg-white/10 rounded group">
                     <div>
                         <p class="text-sm font-bold">{Utils.concatExclude(" ", person.firstName, person.lastName)}</p>
-                        <p class="text-xs text-secondary/50">{person.email}</p>
+                        <p class="text-xs text-offwhite/60">{person.email}</p>
                     </div>
                     <input type="hidden" name="projectId" value={selectedProjectForAdd?.id} />
                     <input type="hidden" name="applicationId" value={person.id} />
-                    <button class="px-3 py-1 bg-secondary text-white text-xs rounded hover:bg-accent transition-colors">
+                    <button class="px-3 py-1 bg-castle-torchOrange text-castle-skyDeep font-bold text-xs rounded hover:opacity-75 transition-opacity">
                         Add
                     </button>
                 </form>
             {/each}
             {#if filteredUnassigned.length === 0}
-                <p class="text-center text-sm text-secondary/50">No matching participants.</p>
+                <p class="text-center text-sm text-offwhite/60">No matching participants.</p>
             {/if}
         </div>
     </div>
 </Modal>
 
-<!-- Delete Project Modal -->
 <Modal
     open={showDeleteModal}
     title="Delete Team"
@@ -308,7 +303,6 @@
     <input type="hidden" name="id" value={selectedProjectForDelete?.id ?? ''} />
 </form>
 
-<!-- Edit Project Modal -->
 <Modal
     open={showEditModal}
     title={`Edit ${selectedProjectForEdit?.name || 'Team'}`}
@@ -324,7 +318,7 @@
             <Input name="name" label="Team Name" value={selectedProjectForEdit.name} required />
             <div class="grid grid-cols-2 gap-4">
                  <div class="space-y-1">
-                    <label for="edit-project-track" class="text-sm font-bold text-secondary">Track</label>
+                    <label for="edit-project-track" class="text-sm font-bold text-offwhite">Track</label>
                     <select
                         id="edit-project-track"
                         name="track"
@@ -340,7 +334,7 @@
                 <div class="space-y-1">
                     <Input name="tableNumber" label="Table #" value={selectedProjectForEdit.tableNumber || ''} />
                     {#if form?.duplicateTableNumber}
-                        <p class="text-xs text-red-500">Table #{form.tableNumber} is already taken.</p>
+                        <p class="text-xs text-red-300">Table #{form.tableNumber} is already taken.</p>
                     {/if}
                 </div>
             </div>

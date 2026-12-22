@@ -8,16 +8,15 @@
         { href: "/admin/staff", label: "Staff", icon: "mdi:shield-account" },
         { href: "/admin/config", label: "Event", icon: "mdi:wrench" },
         { href: "/admin/site", label: "Site", icon: "mdi:web" },
+        { href: "/staff", label: "Applicants", icon: "mdi:badge-account-horizontal" },
     ];
 </script>
 
 <div class="min-h-screen flex flex-col relative pb-20">
-    <!-- Main Content Slot -->
     <div class="flex-1">
         <slot />
     </div>
 
-    <!-- Fixed Bottom Admin Navigation -->
     <div class="fixed bottom-0 w-full bg-castle-mortar/95 backdrop-blur-md border-t border-castle-stoneMid/30 shadow-lg z-50">
         <div class="max-w-4xl mx-auto flex justify-around p-2">
             {#each links as link}
