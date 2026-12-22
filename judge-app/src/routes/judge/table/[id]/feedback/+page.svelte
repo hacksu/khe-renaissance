@@ -1,8 +1,13 @@
 <script lang="ts">
     import Icon from '@iconify/svelte';
+    import { enhance } from "$app/forms";
+    import { Submission } from "$lib/submission.svelte";
     import { untrack } from 'svelte';
 
     let { data, form } = $props();
+
+    const submission = new Submission();
+    const problem = $derived(submission.problem ?? form?.message);
     const visit = $derived(data.visit);
     const optionalCriteria = $derived(data.optionalCriteria);
     const project = $derived(visit.project);
@@ -10,12 +15,16 @@
     let feedback = $state(untrack(() => form?.feedback ?? ''));
     let attempted = $state<Record<string, boolean>>({});
     let categoryScores = $state<Record<string, number>>({});
-    const unratedCategories = $derived(optionalCriteria.filter((c) => attempted[c.id] && categoryScores[c.id] == null));
-    let canSubmit = $derived(feedback.trim().length > 0 && unratedCategories.length === 0);
-
     let trackFitScore = $state<number | null>(null);
     let themeAttempted = $state(false);
     let themeScore = $state<number | null>(null);
+
+    const unrated = $derived([
+        ...optionalCriteria.filter((c) => attempted[c.id] && categoryScores[c.id] == null).map((c) => c.name),
+        ...(project.trackId && trackFitScore === null ? ['Track Fit'] : []),
+        ...(themeAttempted && themeScore === null ? ['Theme'] : [])
+    ]);
+    const canSubmit = $derived(feedback.trim().length > 0 && unrated.length === 0);
 
     const RATING_OPTIONS = [1, 2, 3, 4, 5];
 </script>
@@ -44,13 +53,13 @@
         {/if}
     </div>
 
-    {#if form?.message}
-        <div class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
-            {form.message}
+    {#if problem}
+        <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
+            {problem}
         </div>
     {/if}
 
-    <form method="POST" action="?/submit" class="flex flex-col flex-1 gap-6">
+    <form method="POST" action="?/submit" use:enhance={submission.submit()} class="flex flex-col flex-1 gap-6">
         <input type="hidden" name="shownTrackId" value={project.trackId ?? ''} />
         <div class="space-y-2">
             <label for="feedback" class="block font-bold text-white">
@@ -125,13 +134,15 @@
         <div class="space-y-2">
             <button
                 type="submit"
-                disabled={!canSubmit}
+                disabled={!canSubmit || submission.sending}
                 class="w-full py-4 px-6 bg-white text-castle-skyDeep font-bold rounded-xl text-lg transition-all active:scale-[0.98] hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-                Submit Feedback
+                {submission.sending ? "Submitting..." : "Submit Feedback"}
             </button>
-            {#if unratedCategories.length > 0}
-                <p class="text-white/60 text-sm text-center">Rate {unratedCategories.map((c) => c.name).join(', ')} to submit.</p>
+            {#if feedback.trim().length === 0}
+                <p class="text-white/60 text-sm text-center">Write feedback for the team to submit.</p>
+            {:else if unrated.length > 0}
+                <p class="text-white/60 text-sm text-center">Rate {unrated.join(', ')} to submit.</p>
             {/if}
         </div>
     </form>

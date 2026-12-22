@@ -5,6 +5,8 @@ import { Judging, JudgingInputError, SERVER_BUSY_MESSAGE, isServerBusy } from '$
 import { Role } from '$lib/server/external_roles';
 import { auth } from '$lib/server/auth';
 
+const isRating = (score: number) => Number.isInteger(score) && score >= 1 && score <= 5;
+
 export const load: PageServerLoad = async ({ params, parent }) => {
     const { session } = await parent();
 
@@ -31,8 +33,8 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 export const actions: Actions = {
     submit: async ({ request, params }) => {
         const session = await auth.api.getSession({ headers: request.headers });
-        if (!session) return fail(401);
-        if (session.user.role !== Role.JUDGE) return fail(403);
+        if (!session) return fail(401, { message: 'Please sign in again. Copy your feedback first.', feedback: '' });
+        if (session.user.role !== Role.JUDGE) return fail(403, { message: 'Only judges can submit feedback.', feedback: '' });
 
         const form = await request.formData();
         const feedback = (form.get('feedback') as string) ?? '';
@@ -44,20 +46,21 @@ export const actions: Actions = {
         const categoryScores = [...form.entries()]
             .filter(([key]) => key.startsWith('category_'))
             .map(([key, value]) => ({ criterionId: key.slice('category_'.length), score: Number(value) }));
-        if (categoryScores.some(({ score }) => !Number.isInteger(score) || score < 1 || score > 5)) {
+        if (categoryScores.some(({ score }) => !isRating(score))) {
             return fail(400, { message: 'Rate each category you checked from 1 to 5.', feedback });
         }
 
-        const trackFitRaw = form.get('trackFitScore') as string | null;
-        const trackFitScore = trackFitRaw ? Number(trackFitRaw) : null;
-        if (trackFitScore !== null && (!Number.isInteger(trackFitScore) || trackFitScore < 1 || trackFitScore > 5)) {
-            return fail(400, { message: 'Track Fit must be a rating from 1 to 5.', feedback });
-        }
         const shownTrackId = (form.get('shownTrackId') as string | null) || null;
+        const trackFitScore = shownTrackId === null ? null : Number(form.get('trackFitScore'));
+        if (trackFitScore !== null && !isRating(trackFitScore)) {
+            return fail(400, { message: 'Rate Track Fit from 1 to 5.', feedback });
+        }
 
         const themeAttempted = form.get('themeAttempted') === 'on';
-        const themeScoreRaw = form.get('themeScore') as string | null;
-        const themeScore = themeAttempted && themeScoreRaw ? Number(themeScoreRaw) : null;
+        const themeScore = themeAttempted ? Number(form.get('themeScore')) : null;
+        if (themeScore !== null && !isRating(themeScore)) {
+            return fail(400, { message: 'Rate how well the team engaged with the theme from 1 to 5.', feedback });
+        }
 
         let result;
         try {

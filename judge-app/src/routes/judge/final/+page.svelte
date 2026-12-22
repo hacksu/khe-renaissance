@@ -1,7 +1,12 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
+    import { enhance } from "$app/forms";
+    import { Submission } from "$lib/submission.svelte";
 
     let { data, form } = $props();
+
+    const submission = new Submission();
+    const problem = $derived(submission.problem ?? form?.message);
     const final = $derived(data.final);
     const PLACE_LABELS = ['1st place', '2nd place', '3rd place'];
 
@@ -25,9 +30,9 @@
         <p class="text-white/60 text-sm">Your vote is private. Pick your top {final.places} from the finalists you watched.</p>
     </div>
 
-    {#if form?.message}
+    {#if problem}
         <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
-            {form.message}
+            {problem}
         </div>
     {/if}
 
@@ -50,9 +55,7 @@
             method="POST"
             action="?/vote"
             class="flex flex-col gap-6"
-            onsubmit={(event) => {
-                if (!confirm(`Submit ${picks.map(nameOf).join(', ')}? You cannot change your vote.`)) event.preventDefault();
-            }}
+            use:enhance={submission.submit(() => `Submit ${picks.map(nameOf).join(', ')}? You cannot change your vote.`)}
         >
             {#each PLACE_LABELS.slice(0, final.places) as label, place}
                 <fieldset class="space-y-2">
@@ -80,10 +83,10 @@
 
             <button
                 type="submit"
-                disabled={!complete || !watchedAll}
+                disabled={!complete || !watchedAll || submission.sending}
                 class="w-full py-4 px-6 bg-white text-castle-skyDeep font-bold rounded-xl text-lg transition-all active:scale-[0.98] hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-                Submit Vote
+                {submission.sending ? "Submitting..." : "Submit Vote"}
             </button>
         </form>
     {/if}

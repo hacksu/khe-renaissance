@@ -1,8 +1,13 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import Icon from '@iconify/svelte';
+    import { enhance } from "$app/forms";
+    import { Submission } from "$lib/submission.svelte";
 
     let { data, form } = $props();
+
+    const submission = new Submission();
+    const problem = $derived(submission.problem ?? form?.message);
     const visit = $derived(data.visit);
     const timePerTable = $derived(data.timePerTable);
 
@@ -46,9 +51,9 @@
         {/if}
     </div>
 
-    {#if form?.message}
+    {#if problem}
         <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
-            {form.message}
+            {problem}
         </div>
     {/if}
 
@@ -74,9 +79,7 @@
             End Judging
         </button>
     </form>
-    <form method="POST" action="?/missing" class="mt-3" onsubmit={(event) => {
-        if (!confirm('Report this team as not at their table and move on?')) event.preventDefault();
-    }}>
+    <form method="POST" action="?/missing" class="mt-3" use:enhance={submission.submit(() => 'Report this team as not at their table and move on?')}>
         <button type="submit" class="w-full py-2 text-sm text-white/60 hover:text-white">Team not here</button>
     </form>
 </div>

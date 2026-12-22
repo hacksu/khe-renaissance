@@ -1,9 +1,14 @@
 <script lang="ts">
     import { page } from "$app/stores";
+    import { enhance } from "$app/forms";
+    import { Submission } from "$lib/submission.svelte";
     import Icon from "@iconify/svelte";
     import { invalidateAll } from "$app/navigation";
 
     let { data, form } = $props();
+
+    const submission = new Submission();
+    const problem = $derived(submission.problem ?? form?.message);
     const judgeName = $derived($page.data.session?.user?.name || "Judge");
     const visit = $derived(data.visit);
     const judgeTrack = $derived(data.judgeTrack);
@@ -23,9 +28,9 @@
         {/if}
     </div>
 
-    {#if form?.message}
+    {#if problem}
         <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
-            {form.message}
+            {problem}
         </div>
     {/if}
 
@@ -66,11 +71,11 @@
                         Continue Judging <Icon icon="mdi:arrow-right" />
                     </a>
                 {:else}
-                    <form method="POST" action="?/start">
+                    <form method="POST" action="?/start" use:enhance={submission.submit()}>
                         <input type="hidden" name="visitId" value={visit.id} />
                         <button
                             type="submit"
-                            disabled={!!data.busy}
+                            disabled={!!data.busy || submission.sending}
                             class="flex items-center justify-center gap-2 w-full py-3.5 px-6 bg-white text-castle-skyDeep font-bold rounded-xl transition-all active:scale-[0.98] hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {data.busy ? 'Waiting for table' : 'Start Judging'} <Icon icon="mdi:arrow-right" />
@@ -78,9 +83,7 @@
                     </form>
                 {/if}
                 {#if !data.busy}
-                    <form method="POST" action="?/missing" onsubmit={(event) => {
-                        if (!confirm('Report this team as not at their table and move on?')) event.preventDefault();
-                    }}>
+                    <form method="POST" action="?/missing" use:enhance={submission.submit(() => 'Report this team as not at their table and move on?')}>
                         <input type="hidden" name="visitId" value={visit.id} />
                         <button type="submit" class="w-full text-sm text-white/60 hover:text-white py-2">Team not here</button>
                     </form>

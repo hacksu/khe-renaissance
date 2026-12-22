@@ -1,7 +1,12 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
+    import { enhance } from "$app/forms";
+    import { Submission } from "$lib/submission.svelte";
 
     let { data, form } = $props();
+
+    const submission = new Submission();
+    const problem = $derived(submission.problem ?? form?.message);
     const comparison = $derived(data.comparison);
     const criteria = $derived(data.criteria);
 
@@ -68,9 +73,9 @@
         </p>
     </div>
 
-    {#if form?.message}
-        <div class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
-            {form.message}
+    {#if problem}
+        <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
+            {problem}
         </div>
     {/if}
 
@@ -147,7 +152,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="?/submit" class="flex flex-col gap-4">
+            <form method="POST" action="?/submit" use:enhance={submission.submit()} class="flex flex-col gap-4">
                 {#each criteria as c}
                     <input type="hidden" name="result_{c.id}" value={selections[c.id] ?? ''} />
                 {/each}
@@ -162,10 +167,10 @@
                     </button>
                     <button
                         type="submit"
-                        disabled={!allAnswered}
+                        disabled={!allAnswered || submission.sending}
                         class="flex-1 py-3.5 px-6 bg-white text-castle-skyDeep font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                        Submit Comparison
+                        {submission.sending ? "Submitting..." : "Submit Comparison"}
                     </button>
                 </div>
             </form>

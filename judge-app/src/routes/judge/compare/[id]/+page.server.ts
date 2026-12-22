@@ -2,6 +2,7 @@ import { redirect, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { Judging, JudgingInputError, SERVER_BUSY_MESSAGE, isServerBusy } from '$lib/server/judging';
 import { Role } from '$lib/server/external_roles';
+import { auth } from '$lib/server/auth';
 
 export const load: PageServerLoad = async ({ params, parent }) => {
     const { session } = await parent();
@@ -25,10 +26,9 @@ export const load: PageServerLoad = async ({ params, parent }) => {
 
 export const actions: Actions = {
     submit: async ({ request, params }) => {
-        const { auth } = await import('$lib/server/auth');
         const session = await auth.api.getSession({ headers: request.headers });
-        if (!session) return fail(401);
-        if (session.user.role !== Role.JUDGE) return fail(403);
+        if (!session) return fail(401, { message: 'Please sign in again.' });
+        if (session.user.role !== Role.JUDGE) return fail(403, { message: 'Only judges can compare teams.' });
 
         const form = await request.formData();
         const results = [...form.entries()]
