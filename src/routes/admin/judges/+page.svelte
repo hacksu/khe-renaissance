@@ -1,5 +1,6 @@
 <script lang="ts">
     import { enhance } from "$app/forms";
+    import AutoRefresh from "$components/AutoRefresh.svelte";
     import Button from "$components/Button.svelte";
     import Modal from "$components/Modal.svelte";
     import Icon from "@iconify/svelte";
@@ -83,14 +84,15 @@
     let now = $state(Date.now());
     $effect(() => {
         const tick = setInterval(() => now = Date.now(), 1000);
-        const poll = setInterval(() => invalidateAll(), 10_000);
-        return () => { clearInterval(tick); clearInterval(poll); };
+        return () => clearInterval(tick);
     });
     const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
     const atTable = $derived(data.judges.filter((j) => j.tableVisits?.some((v) => v.status === 'active')).length);
     const completedTotal = $derived(data.judges.reduce((sum, j) => sum + j._count.tableVisits, 0));
 </script>
+
+<AutoRefresh every={10_000} />
 
 <div class="p-6 pt-24 min-h-screen text-offwhite">
     <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
@@ -129,7 +131,7 @@
         </div>
     {/if}
 
-    <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 overflow-x-auto">
+    <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 overflow-x-auto relative">
         <table class="w-full text-left text-sm tabular-nums">
             <thead class="border-b border-castle-stoneMid/60 text-offwhite/60 uppercase tracking-widest text-xs">
                 <tr>

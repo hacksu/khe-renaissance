@@ -8,16 +8,10 @@
     import Modal from "$components/Modal.svelte";
     import { Utils } from "$lib/util";
     import { toCsv } from "$lib/exportUtils";
+    import AutoRefresh from "$components/AutoRefresh.svelte";
     import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
-    import { invalidateAll } from "$app/navigation";
 
     const { data, form } = $props();
-
-    $effect(() => {
-        if (!data.reminderRun?.running) return;
-        const poll = setInterval(() => invalidateAll(), 3000);
-        return () => clearInterval(poll);
-    });
 
     let term = $state("");
     let statusFilter = $state<'all' | 'checked-in' | 'approved' | 'submitted' | 'not-submitted'>('all');
@@ -136,6 +130,10 @@
     }
 </script>
 
+{#if data.reminderRun?.running}
+    <AutoRefresh every={3_000} />
+{/if}
+
 <Modal
     open={showDeleteModal}
     title="Delete Application"
@@ -250,9 +248,11 @@
             <Input placeholder="Search by name or email" bind:value={term} class="flex-1" />
         </div>
 
-
         <div class="mt-2 gap-2 flex flex-col sm:grid sm:grid-cols-3">
-            {#each searchedApplications as application}
+            {#if searchedApplications.length === 0}
+                <p class="sm:col-span-3 p-12 text-center text-offwhite/60">{data.applications.length === 0 ? 'No applications yet.' : 'No applications match this search and filter.'}</p>
+            {/if}
+            {#each searchedApplications as application (application.id)}
                 <Card>
                     <div class="p-2 flex flex-col">
                         <div class="flex justify-between items-start">

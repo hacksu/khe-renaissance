@@ -12,6 +12,7 @@
 		"./final": "./src/final.ts",
 		"./capacity": "./src/capacity.ts",
 		"./ranking": "./src/ranking.ts",
+		"./refresh": "./src/refresh.ts",
 		"./evidence": "./src/evidence.ts",
 		"./tables": "./src/tables.ts",
 		"./criteria": "./src/criteria.ts"
