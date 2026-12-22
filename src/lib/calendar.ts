@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 
 const ZONE = "America/New_York";
-const VENUE = "Kent State University, 100 Midway Dr., Kent, OH 44242";
+const VENUE = "Crawford Hall, Kent State University, 100 Midway Dr., Kent, OH 44242";
 const EVENT_WEEK: Record<string, string> = {
     thursday: "2027-03-04",
     friday: "2027-03-05",
