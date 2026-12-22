@@ -9,19 +9,28 @@ ALTER TABLE "table_visit" ADD CONSTRAINT "table_visit_trackFitTrackId_fkey" FORE
 UPDATE "project" SET "tableNumber" = NULLIF(UPPER(BTRIM("tableNumber")), '');
 
 DO $$
-DECLARE duplicates TEXT;
+DECLARE
+    shared RECORD;
+    suffix INTEGER;
+    candidate TEXT;
 BEGIN
-    SELECT string_agg(format('table %s (%s)', "tableNumber", names), '; ') INTO duplicates
-    FROM (
-        SELECT "tableNumber", string_agg("name", ', ' ORDER BY "name") AS names
-        FROM "project"
-        WHERE "tableNumber" IS NOT NULL
-        GROUP BY "tableNumber"
-        HAVING COUNT(*) > 1
-    ) AS shared;
-    IF duplicates IS NOT NULL THEN
-        RAISE EXCEPTION 'Give each team its own table number, then rerun the migration. Shared: %', duplicates;
-    END IF;
+    FOR shared IN
+        SELECT "id", "tableNumber" FROM (
+            SELECT "id", "tableNumber", "name", row_number() OVER (PARTITION BY "tableNumber" ORDER BY "name", "id") AS position
+            FROM "project"
+            WHERE "tableNumber" IS NOT NULL
+        ) AS numbered
+        WHERE position > 1
+        ORDER BY "tableNumber", position
+    LOOP
+        suffix := 2;
+        LOOP
+            candidate := format('%s.%s', shared."tableNumber", suffix);
+            EXIT WHEN NOT EXISTS (SELECT 1 FROM "project" WHERE "tableNumber" = candidate);
+            suffix := suffix + 1;
+        END LOOP;
+        UPDATE "project" SET "tableNumber" = candidate WHERE "id" = shared."id";
+    END LOOP;
 END $$;
 
 CREATE UNIQUE INDEX "project_tableNumber_key" ON "project"("tableNumber");
