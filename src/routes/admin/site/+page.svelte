@@ -3,6 +3,7 @@
     import Button from "$components/Button.svelte";
     import Card from "$components/Card.svelte";
     import Input from "$components/form/Input.svelte";
+    import { publishedImage } from "$lib/images";
 
     let { data, form } = $props();
 
@@ -53,7 +54,7 @@
                     {:else}
                         <div class="flex justify-between items-center bg-castle-stoneDark/60 border border-castle-stoneMid/60 p-3 rounded-lg">
                             <div class="flex items-center gap-3">
-                                <img src={sponsor.imageUrl} alt={sponsor.name} class="w-10 h-10 object-contain rounded" />
+                                <img src={publishedImage(sponsor.imageUrl)} alt={sponsor.name} class="w-10 h-10 object-contain rounded" />
                                 <div>
                                     <p class="font-bold text-offwhite text-sm">{sponsor.name}</p>
                                     <span class="text-xs bg-white/10 px-1 rounded">{sponsor.tier}</span>
