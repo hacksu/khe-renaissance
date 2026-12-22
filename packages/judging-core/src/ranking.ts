@@ -4,6 +4,20 @@ export type BradleyTerryFit = { scores: Map<string, number>; converged: boolean 
 
 export const UNCOMPARED_SCORE = 0.5;
 
+const SCORE_TOLERANCE = 1e-7;
+export const sameScore = (a: number, b: number) => Math.abs(a - b) < SCORE_TOLERANCE;
+
+export function finalistCutoff<T extends { coreScore: number | null }>(rows: T[], size: number) {
+	const ranked = rows.filter((row) => row.coreScore !== null).sort((a, b) => b.coreScore! - a.coreScore!);
+	const selected = ranked.slice(0, size);
+	const next = ranked[size];
+	const last = selected.at(-1);
+	if (!next || !last || !sameScore(last.coreScore!, next.coreScore!)) return { selected, tied: [], cleanSizes: [] };
+	const tied = ranked.filter((row) => sameScore(row.coreScore!, last.coreScore!));
+	const before = ranked.indexOf(tied[0]);
+	return { selected, tied, cleanSizes: [before, before + tied.length].filter((count) => count >= 2) };
+}
+
 const MAX_ITERATIONS = 100;
 const GRADIENT_TOLERANCE = 1e-10;
 

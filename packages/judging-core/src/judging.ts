@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { bradleyTerryScores, judgeAdjustedRatings, UNCOMPARED_SCORE, type PairResult, type Rating } from './ranking';
+import { comparisonEvidence, type JudgeComparison } from './evidence';
 import { SETTING_KEYS } from './settings';
 import { QUALITY_SLUGS, canonicalComparison, trackPrizeEligibility } from './criteria';
 import { DEFAULT_TABLE_MINUTES } from './capacity';
@@ -476,7 +477,7 @@ export const Judging = {
 				select: {
 					criterionId: true,
 					winner: true,
-					pairComparison: { select: { id: true, projectAId: true, projectBId: true } }
+					pairComparison: { select: { id: true, judgeId: true, projectAId: true, projectBId: true } }
 				}
 			}),
 			client.tableVisit.findMany({
@@ -493,8 +494,10 @@ export const Judging = {
 
 		const resultsByCriterion = new Map<string, PairResult[]>();
 		const comparisonsByProject = new Map<string, Set<string>>();
+		const comparisons = new Map<string, JudgeComparison>();
 		for (const r of allResults) {
 			if (!coreIds.has(r.criterionId)) continue;
+			comparisons.set(r.pairComparison.id, r.pairComparison);
 			const { id, projectAId, projectBId } = r.pairComparison;
 			const [winner, loser] = r.winner === 'A' ? [projectAId, projectBId] : [projectBId, projectAId];
 			const list = resultsByCriterion.get(r.criterionId) ?? [];
@@ -511,6 +514,7 @@ export const Judging = {
 		);
 		const coreScoresByCriterion = new Map([...coreFits].map(([id, fit]) => [id, fit.scores]));
 		const rankingSettled = [...coreFits.values()].every((fit) => fit.converged);
+		const evidence = comparisonEvidence([...comparisons.values()]);
 		const projectTrack = new Map(projects.map((p) => [p.id, p.trackId]));
 
 		const trackFitMap = new Map<string, { sum: number; count: number }>();
@@ -573,6 +577,8 @@ export const Judging = {
 				optionalScores,
 				optionalRatings,
 				judgementCount: comparisonsByProject.get(p.id)?.size ?? 0,
+				judgeCount: evidence.judgeCount(p.id),
+				comparisonGroup: evidence.group(p.id),
 				missingReportCount: missingReports.get(p.id) ?? 0,
 				trackFitScore,
 				trackFitCount: trackFit?.count ?? 0,

@@ -3,6 +3,9 @@
     import { invalidateAll } from "$app/navigation";
     import { onMount, untrack } from "svelte";
     import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
+    import RankingEvidence from "$components/RankingEvidence.svelte";
+    import { MIN_JUDGES_PER_TEAM, finalistCautions, rankingEvidence } from "judging-core/evidence";
+    import { sameScore } from "judging-core/ranking";
     import Icon from "@iconify/svelte";
     import type { ActionData, PageData } from './$types';
 
@@ -39,6 +42,23 @@
         getSortedResults(Object.values(data.results).flat())
     );
 
+    let allRows = $derived(Object.values(data.results).flat());
+    let splitRanking = $derived(rankingEvidence(allRows).groups.length > 0);
+
+    const lockMessage = () => {
+        const cautions = finalistCautions(allRows, finalistCount);
+        return cautions.length === 0
+            ? 'Lock finalists using the completed round 1 scores?'
+            : `This ranking has weak evidence.\n\n${cautions.join('\n\n')}\n\nLock finalists anyway?`;
+    };
+
+    const rankIn = (results: ScoreRow[], index: number) => {
+        const key = (row: ScoreRow) => (sortBy === 'display' || viewMode === 'tracks' ? getDisplayScore(row) : row.optionalScores[sortBy]) ?? -Infinity;
+        const own = key(results[index]);
+        const first = results.findIndex((row) => key(row) === own || sameScore(key(row), own));
+        return first + 1;
+    };
+
     const PLACES = ['1st', '2nd', '3rd'];
     let podiumPlace = $derived(new Map(data.podium.onPodium.map((p) => [p.projectId, p])));
     let podiumUndecided = $derived(new Set(data.podium.undecided));
@@ -74,8 +94,8 @@
     const confirmClear = () =>
         confirm("Delete all visits, ratings, comparisons and final votes, including visits in progress? Judges at tables will lose unsubmitted feedback. This cannot be undone.");
 
-    const confirmEnhance = (message: string) => ({ cancel }: { cancel: () => void }) => {
-        if (!confirm(message)) cancel();
+    const confirmEnhance = (message: string | (() => string)) => ({ cancel }: { cancel: () => void }) => {
+        if (!confirm(typeof message === 'string' ? message : message())) cancel();
     };
     const finalButton = "flex items-center gap-2 px-4 py-2 border border-castle-stoneMid text-offwhite rounded-lg hover:bg-castle-stoneMid/40 transition-colors font-bold text-sm";
 
@@ -179,9 +199,9 @@
                         <button class={finalButton}>Close round 1</button>
                     </form>
                 {:else if !data.final.started}
-                    <form method="POST" action="?/startFinal" class="flex items-center gap-2" use:enhance={confirmEnhance('Lock finalists using the completed round 1 scores?')}>
+                    <form method="POST" action="?/startFinal" class="flex items-center gap-2" use:enhance={confirmEnhance(lockMessage)}>
                         <label for="final-size" class="text-sm text-offwhite/70">Top</label>
-                        <input id="final-size" name="size" type="number" min="2" max="20" bind:value={finalistCount} class="w-16 rounded-md border border-castle-stoneMid bg-castle-skyDeep text-offwhite px-2 py-1.5 text-sm" />
+                        <input id="final-size" name="size" type="number" min="2" bind:value={finalistCount} class="w-16 rounded-md border border-castle-stoneMid bg-castle-skyDeep text-offwhite px-2 py-1.5 text-sm" />
                         <button disabled={!roundOneReady} class="{finalButton} disabled:opacity-50 disabled:cursor-not-allowed">Lock finalists</button>
                     </form>
                 {:else}
@@ -295,6 +315,10 @@
         {/if}
     </section>
 
+    {#if viewMode !== 'theme'}
+        <RankingEvidence rows={allRows} roundOneClosed={data.final.roundOneClosed} />
+    {/if}
+
     {#if viewMode === 'tracks'}
         {#if data.podium.provisional}
             <div role="status" class="bg-castle-torchAmber/10 border border-castle-torchAmber/40 rounded-xl p-3 text-castle-torchAmber text-sm mb-6">
@@ -369,7 +393,7 @@
                         {#each results as result, i}
                             {@const score = getDisplayScore(result)}
                             <tr class="hover:bg-white/5 transition-colors">
-                                <td class="p-4 text-offwhite/60 text-center">{#if !ranked || result.coreScore === null}<Icon icon="mdi:minus" class="inline text-offwhite/40" aria-label="Unranked" />{:else}{i + 1}{/if}</td>
+                                <td class="p-4 text-offwhite/60 text-center">{#if !ranked || result.coreScore === null}<Icon icon="mdi:minus" class="inline text-offwhite/40" aria-label="Unranked" />{:else}{rankIn(results, i)}{/if}</td>
                                 <td class="p-4 font-semibold text-offwhite">
                                     {result.name}{#if result.tableNumber}<span class="ml-1.5 font-normal text-offwhite/50">#{result.tableNumber}</span>{/if}
                                     {#if result.missingReportCount > 0}<span class="block text-xs font-normal text-castle-torchAmber mt-1">Reported not here by {result.missingReportCount} {result.missingReportCount === 1 ? 'judge' : 'judges'}</span>{/if}
@@ -377,7 +401,11 @@
                                 {#if showTrack}
                                     <td class="p-4 text-offwhite/70">{result.track}</td>
                                 {/if}
-                                <td class="p-4 text-right text-offwhite/80">{result.judgementCount}</td>
+                                <td class="p-4 text-right text-offwhite/80">
+                                    {result.judgementCount}
+                                    {#if result.judgeCount > 0}<span class="block text-xs mt-1 {result.judgeCount < MIN_JUDGES_PER_TEAM ? 'text-castle-torchAmber' : 'text-offwhite/60'}">{result.judgeCount} {result.judgeCount === 1 ? 'judge' : 'judges'}</span>{/if}
+                                    {#if splitRanking && result.comparisonGroup !== null}<span class="block text-xs mt-1 text-castle-torchAmber">Group {result.comparisonGroup}</span>{/if}
+                                </td>
                                 {#if showTrackFit}
                                     <td class="p-4 text-right text-offwhite/80">
                                         {#if result.trackFitScore != null}<span>{result.trackFitScore.toFixed(2)} / 5</span>{/if}

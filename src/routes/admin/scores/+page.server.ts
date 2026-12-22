@@ -5,7 +5,7 @@ import { bulkEmailRun, startBulkEmail } from '$lib/server/bulk-email';
 import { feedbackEmails, sendFeedbackEmail } from '$lib/server/email';
 import { auth } from '$lib/server/auth';
 import { TRACK_FIT_MIN_RATINGS, TRACK_FIT_THRESHOLD, trackPrizeEligibility, waivedTrackFitCutoffs } from 'judging-core/criteria';
-import { overallPodium } from 'judging-core/ranking';
+import { overallPodium, sameScore } from 'judging-core/ranking';
 
 export const load: PageServerLoad = async () => {
     const [{ results, optionalCriteria, theme, rankingSettled }, final] = await Promise.all([
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async () => {
             : { ...overallPodium(final.standings), provisional: final.votingOpen };
     } else {
         const ranked = Object.values(results).flat().filter((p) => p.coreScore !== null).sort((a, b) => b.coreScore! - a.coreScore!);
-        const rows = ranked.map((p) => ({ projectId: p.id, rank: ranked.findIndex((other) => other.coreScore === p.coreScore) + 1 }));
+        const rows = ranked.map((p) => ({ projectId: p.id, rank: ranked.findIndex((other) => sameScore(other.coreScore!, p.coreScore!)) + 1 }));
         podium = { ...overallPodium(rows), provisional: false };
     }
 

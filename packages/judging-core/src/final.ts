@@ -1,7 +1,7 @@
 import { prisma } from './prisma';
 import { Judging, JudgingInputError, lockedTransaction } from './judging';
 import { SETTING_KEYS } from './settings';
-import { applyFinalTieBreaks, finalTieSignature, tallyFinal } from './ranking';
+import { applyFinalTieBreaks, finalTieSignature, finalistCutoff, tallyFinal } from './ranking';
 
 export const DEFAULT_FINALISTS = 8;
 const PLACES = 3;
@@ -46,15 +46,14 @@ export const Final = {
 			}
 			const { results, rankingSettled } = await Judging.getAllProjectScores(tx);
 			if (!rankingSettled) throw new JudgingInputError('The quality ranking has not settled. Finalists cannot be locked yet.');
-			const ranked = Object.values(results)
-				.flat()
-				.filter((p) => p.coreScore !== null)
-				.sort((a, b) => b.coreScore! - a.coreScore!)
-				.slice(0, size);
-			if (ranked.length < 2) throw new JudgingInputError('At least 2 teams need comparisons before a final.');
-			await tx.finalist.createMany({ data: ranked.map((p, i) => ({ projectId: p.id, seed: i + 1 })) });
+			const { selected, tied, cleanSizes } = finalistCutoff(Object.values(results).flat(), size);
+			if (selected.length < 2) throw new JudgingInputError('At least 2 teams need comparisons before a final.');
+			if (tied.length > 0) {
+				throw new JudgingInputError(`${tied.map((p) => p.name).join(', ')} are tied at the cutoff. Lock ${cleanSizes.join(' or ')} teams instead.`);
+			}
+			await tx.finalist.createMany({ data: selected.map((p, i) => ({ projectId: p.id, seed: i + 1 })) });
 			await tx.setting.deleteMany({ where: { key: SETTING_KEYS.FINAL_VOTING_OPEN } });
-			return ranked.length;
+			return selected.length;
 		});
 	},
 

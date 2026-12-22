@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { bradleyTerryScores, overallPodium, tallyFinal, type PairResult } from './ranking';
+import { bradleyTerryScores, finalistCutoff, overallPodium, sameScore, tallyFinal, type PairResult } from './ranking';
 
 const repeat = (winner: string, loser: string, times: number): PairResult[] =>
 	Array.from({ length: times }, () => ({ winner, loser }));
@@ -75,6 +75,35 @@ describe('quality ranking', () => {
 		const fit = bradleyTerryScores(results);
 		expect(fit.converged).toBe(true);
 		for (const [id, score] of referenceScores(results)) expect(fit.scores.get(id)!).toBeCloseTo(score, 8);
+	});
+});
+
+describe('finalist cutoff', () => {
+	const rows = (...scores: (number | null)[]) => scores.map((coreScore, i) => ({ id: String.fromCharCode(65 + i), coreScore }));
+
+	test('takes the best scores and skips unranked teams', () => {
+		const cutoff = finalistCutoff(rows(1, null, 3, 2), 2);
+		expect(cutoff.selected.map((row) => row.id)).toEqual(['C', 'D']);
+		expect(cutoff.tied).toEqual([]);
+	});
+
+	test('refuses to split a tie and offers the nearest sizes that do not', () => {
+		const cutoff = finalistCutoff(rows(4, 3, 2, 2 + 1e-12, 2, 1), 4);
+		expect(cutoff.tied.map((row) => row.id).sort()).toEqual(['C', 'D', 'E']);
+		expect(cutoff.cleanSizes).toEqual([2, 5]);
+		expect(finalistCutoff(rows(2, 2, 2), 2).cleanSizes).toEqual([3]);
+	});
+
+	test('a tie entirely inside or outside the final is no problem', () => {
+		expect(finalistCutoff(rows(3, 3, 2, 1, 1), 2).tied).toEqual([]);
+		expect(finalistCutoff(rows(3, 2, 1, 1), 2).tied).toEqual([]);
+		expect(finalistCutoff(rows(2, 2), 8).tied).toEqual([]);
+	});
+
+	test('mirrored records fit to the same score', () => {
+		const { scores } = bradleyTerryScores([...repeat('A', 'B', 1), ...repeat('C', 'D', 1)]);
+		expect(sameScore(scores.get('A')!, scores.get('C')!)).toBe(true);
+		expect(sameScore(scores.get('A')!, scores.get('B')!)).toBe(false);
 	});
 });
 
