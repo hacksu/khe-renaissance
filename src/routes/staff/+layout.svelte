@@ -1,6 +1,10 @@
 <script lang="ts">
     import { page } from "$app/stores";
     import Icon from "@iconify/svelte";
+    import { onMount } from "svelte";
+
+    let ready = false;
+    onMount(() => { ready = true; });
 
     let links = [
         { href: "/staff", label: "Applicants", icon: "mdi:badge-account-horizontal" },
@@ -12,7 +16,9 @@
 
 <div class="min-h-screen flex flex-col relative pb-20">
     <div class="flex-1">
-        <slot />
+        <fieldset disabled={!ready} class="contents">
+            <slot />
+        </fieldset>
     </div>
 
     <div class="fixed bottom-0 w-full bg-castle-mortar/95 backdrop-blur-md border-t border-castle-stoneMid/30 shadow-lg z-50">
