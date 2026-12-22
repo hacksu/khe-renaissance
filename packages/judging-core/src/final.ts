@@ -84,17 +84,15 @@ export const Final = {
 	},
 
 	forJudge: async (judgeId: string) => {
-		const [finalists, open, myVotes, closed, pending] = await Promise.all([
+		const [finalists, open, myVotes, closed] = await Promise.all([
 			prisma.finalist.findMany({ include: { project: { select: { id: true, name: true, tableNumber: true } } } }),
 			votingOpen(),
 			prisma.finalVote.findMany({ where: { judgeId }, orderBy: { place: 'asc' }, select: { projectId: true, place: true } }),
-			roundOneClosed(),
-			Judging.nextPendingComparison(judgeId)
+			roundOneClosed()
 		]);
 		return {
 			started: finalists.length > 0,
 			roundOneClosed: closed || finalists.length > 0,
-			pendingComparisonId: pending?.id ?? null,
 			votingOpen: open,
 			places: Final.placesPerBallot(finalists.length),
 			finalists: finalists.map((f) => f.project).sort(tableOrder),

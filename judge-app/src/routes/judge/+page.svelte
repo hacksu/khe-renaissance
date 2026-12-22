@@ -3,7 +3,7 @@
     import { enhance } from "$app/forms";
     import { Submission } from "$lib/submission.svelte";
     import Icon from "@iconify/svelte";
-    import { invalidateAll } from "$app/navigation";
+    import AutoRefresh from "$lib/AutoRefresh.svelte";
 
     let { data, form } = $props();
 
@@ -13,11 +13,9 @@
     const visit = $derived(data.visit);
     const judgeTrack = $derived(data.judgeTrack);
 
-    $effect(() => {
-        const poll = setInterval(() => { void invalidateAll(); }, data.serverBusy ? 3_000 : 15_000);
-        return () => clearInterval(poll);
-    });
 </script>
+
+<AutoRefresh every={data.serverBusy ? 3_000 : 15_000} />
 
 <div class="max-w-md mx-auto p-4 flex flex-col min-h-screen">
     <div class="mb-6 mt-2">
@@ -31,6 +29,19 @@
     {#if problem}
         <div role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">
             {problem}
+        </div>
+    {/if}
+
+    {#if data.pendingComparisonId}
+        <div class="mb-6 rounded-xl border border-castle-torchAmber/60 p-5 space-y-3">
+            <p class="text-xl font-bold text-white">{data.final ? 'Finish your round 1 comparison.' : 'You have an unfinished comparison.'}</p>
+            <p class="text-white/60 text-sm">Your comparisons decide the ranking.</p>
+            <a
+                href="/judge/compare/{data.pendingComparisonId}"
+                class="flex items-center justify-center gap-2 w-full py-3.5 px-6 bg-white text-castle-skyDeep font-bold rounded-xl transition-all active:scale-[0.98] hover:bg-white/90"
+            >
+                Finish comparison <Icon icon="mdi:arrow-right" />
+            </a>
         </div>
     {/if}
 
@@ -99,17 +110,7 @@
         <div class="bg-white/10 rounded-xl p-5 border border-white/10 space-y-3">
             <h2 class="text-xs font-bold uppercase tracking-widest text-white/50">Final</h2>
             {#if !data.final.started}
-                {#if data.final.pendingComparisonId}
-                    <p class="text-xl font-bold text-white">Finish your round 1 comparison.</p>
-                    <a
-                        href="/judge/compare/{data.final.pendingComparisonId}"
-                        class="flex items-center justify-center gap-2 w-full py-3.5 px-6 bg-white text-castle-skyDeep font-bold rounded-xl transition-all active:scale-[0.98] hover:bg-white/90"
-                    >
-                        Finish comparison <Icon icon="mdi:arrow-right" />
-                    </a>
-                {:else}
-                    <p class="text-xl font-bold text-white">Waiting for round 1 to finish.</p>
-                {/if}
+                <p class="text-xl font-bold text-white">Waiting for round 1 to finish.</p>
             {:else if data.final.myVotes.length > 0}
                 <p class="text-xl font-bold text-white">Your vote is in.</p>
                 <p class="text-white/60 text-sm">Thanks for judging. Staff will announce the winners.</p>

@@ -21,12 +21,14 @@ export const load: PageServerLoad = async ({ parent }) => {
         baseVisit = await Judging.assignNextTable(session.user.id);
     } catch (e) {
         if (!isServerBusy(e)) throw e;
-        return { visit: null, judgeTrack, manualMode, busy: null, expectedMinutes: null, final: null, serverBusy: true };
+        return { visit: null, judgeTrack, manualMode, busy: null, expectedMinutes: null, final: null, pendingComparisonId: null, serverBusy: true };
     }
+
+    const pendingComparisonId = (await Judging.nextPendingComparison(session.user.id))?.id ?? null;
 
     if (!baseVisit) {
         const final = await Final.forJudge(session.user.id);
-        return { visit: null, judgeTrack, manualMode, busy: null, expectedMinutes: null, final: final.started || final.roundOneClosed ? final : null, serverBusy: false };
+        return { visit: null, judgeTrack, manualMode, busy: null, expectedMinutes: null, final: final.started || final.roundOneClosed ? final : null, pendingComparisonId, serverBusy: false };
     }
 
     const visit = await prisma.tableVisit.findFirst({
@@ -44,7 +46,7 @@ export const load: PageServerLoad = async ({ parent }) => {
             ? Math.max(0, Math.ceil((busy.startedAt.getTime() + timePerTable * 60_000 - now.getTime()) / 60_000))
             : timePerTable
         : null;
-    return { visit, judgeTrack, manualMode, busy, expectedMinutes, final: null, serverBusy: false };
+    return { visit, judgeTrack, manualMode, busy, expectedMinutes, final: null, pendingComparisonId, serverBusy: false };
 };
 
 export const actions: Actions = {
