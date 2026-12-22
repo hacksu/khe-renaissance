@@ -141,7 +141,7 @@
                 <p class="text-white/40 text-xs mt-1">Changes are saved automatically.</p>
             {/if}
             {#if data.applicationsClosed}
-                <p class="mt-4 font-semibold text-red-400">KHE 2027 has ended. Applications are now closed.</p>
+                <p class="mt-4 font-semibold text-red-400">Applications for KHE 2027 are closed.</p>
             {/if}
             {#if application}
                 <p class="mt-3 text-sm">
@@ -634,7 +634,7 @@
     {:else}
         <Card padded>
             <p class="text-white/90">
-                KHE 2027 has ended, so new applications are not being accepted.
+                Applications for KHE 2027 are closed. If you are at the event, ask a HacKSU organizer at check-in.
             </p>
         </Card>
     {/if}

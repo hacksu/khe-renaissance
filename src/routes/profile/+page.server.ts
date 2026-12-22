@@ -131,7 +131,7 @@ const saveApplication = async (userId: string, form: FormData) => {
 export const actions: Actions = {
   save: async ({ request }) => {
     if (Utils.hasApplicationsClosed()) {
-      throw error(403, "KHE 2027 has ended. Applications are now closed.");
+      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
     }
 
     const session = await auth.api.getSession({ headers: request.headers });
@@ -153,7 +153,7 @@ export const actions: Actions = {
   },
   submit: async ({ request }) => {
     if (Utils.hasApplicationsClosed()) {
-      throw error(403, "KHE 2027 has ended. Applications are now closed.");
+      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
     }
 
     const session = await auth.api.getSession({ headers: request.headers });
@@ -173,7 +173,7 @@ export const actions: Actions = {
 
   unsubmit: async ({ request }) => {
     if (Utils.hasApplicationsClosed()) {
-      throw error(403, "KHE 2027 has ended. Applications are now closed.");
+      throw error(403, "Applications for KHE 2027 are closed. Find a HacKSU organizer if you need a change.");
     }
 
     const session = await auth.api.getSession({ headers: request.headers });
