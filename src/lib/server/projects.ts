@@ -8,48 +8,28 @@ export const isTableNumberTaken = (error: unknown) =>
 
 export const Projects = {
     getAllProjects: async () => {
-        try {
-            const projects = await prisma.project.findMany({
-                include: {
-                    members: {
-                        include: { user: true }
-                    },
-                    Track: true
-                },
-                orderBy: { name: 'asc' }
-            });
-
-            return projects.map(p => ({
-                ...p,
-                track: p.Track?.name || p.track
-            }));
-        } catch (e) {
-            console.error("DB Error or Schema not synced:", e);
-            return [];
-        }
+        const projects = await prisma.project.findMany({
+            include: { members: true, Track: true },
+            orderBy: { name: 'asc' }
+        });
+        return projects.map(p => ({
+            ...p,
+            track: p.Track?.name || p.track
+        }));
     },
 
     getAllTracks: async () => {
-        try {
-            return await prisma.track.findMany({ orderBy: { name: 'asc' } });
-        } catch (e) {
-            return [];
-        }
+        return await prisma.track.findMany({ orderBy: { name: 'asc' } });
     },
 
     getUnassignedApplications: async () => {
-        try {
-            return await prisma.application.findMany({
-                where: {
-                    checkedIn: true,
-                    projectId: null
-                },
-                include: { user: true },
-                orderBy: { firstName: 'asc' }
-            });
-        } catch (e) {
-            return [];
-        }
+        return await prisma.application.findMany({
+            where: {
+                checkedIn: true,
+                projectId: null
+            },
+            orderBy: { firstName: 'asc' }
+        });
     },
 
     createProject: async (name: string, trackId: string, tableNumber: string) => {

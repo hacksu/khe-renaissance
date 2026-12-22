@@ -4,12 +4,15 @@
     import Card from "$components/Card.svelte";
     import Input from "$components/form/Input.svelte";
     import Icon from "@iconify/svelte";
-    import { Utils } from "$lib/util";
 
-    let { data } = $props();
+    let { data, form } = $props();
 
     let editingTrackId = $state<string | null>(null);
     let editingCriterionId = $state<string | null>(null);
+
+    const confirmDelete = (message: string) => ({ cancel }: { cancel: () => void }) => {
+        if (!confirm(message)) cancel();
+    };
 
     const pad = (n: number) => String(n).padStart(2, '0');
     let endsLocal = $state('');
@@ -28,13 +31,17 @@
 <div class="p-6 pt-24 min-h-screen space-y-10 text-offwhite">
     <h1 class="text-3xl font-bold font-serif text-offwhite">Event Config</h1>
 
+    {#if form?.error}
+        <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm">{form.error}</p>
+    {/if}
+
     <section>
         <h2 class="text-xl font-bold font-serif text-offwhite mb-3">Tracks</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 divide-y divide-castle-stoneMid/40">
                 {#each data.tracks as track}
                     {#if editingTrackId === track.id}
-                        <form method="POST" action="?/updateTrack" use:enhance={() => { return async ({ update }) => { editingTrackId = null; await update(); }; }} class="p-4 space-y-2">
+                        <form method="POST" action="?/updateTrack" use:enhance={() => async ({ result, update }) => { if (result.type === "success") editingTrackId = null; await update({ reset: false }); }} class="p-4 space-y-2">
                             <input type="hidden" name="id" value={track.id} />
                             <input name="name" value={track.name} aria-label="Track name" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" required />
                             <input name="description" value={track.description ?? ''} aria-label="Track description" placeholder="Description" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" />
@@ -51,7 +58,7 @@
                             </div>
                             <div class="flex gap-4 items-center">
                                 <button onclick={() => editingTrackId = track.id} class="text-accent text-xs hover:underline">Edit</button>
-                                <form method="POST" action="?/deleteTrack" use:enhance>
+                                <form method="POST" action="?/deleteTrack" use:enhance={confirmDelete(`Delete the ${track.name} track? Its teams move to General and lose their track prize.`)}>
                                     <input type="hidden" name="id" value={track.id} />
                                     <button class="text-red-300 text-xs hover:text-red-200">Delete</button>
                                 </form>
@@ -130,6 +137,7 @@
                         <p class="text-xs text-offwhite/60">Included in approval emails when set.</p>
                     </div>
                     <Button type="submit" class="w-full font-bold text-castle-skyDeep">Save Settings</Button>
+                    {#if form && 'saved' in form}<p role="status" class="text-sm text-green-400 text-center">Settings saved.</p>{/if}
                 </form>
             </Card>
         </div>
@@ -142,7 +150,7 @@
             <div class="bg-castle-stoneDark/60 rounded-xl border border-castle-stoneMid/60 divide-y divide-castle-stoneMid/40">
                 {#each data.criteria as criterion}
                     {#if editingCriterionId === criterion.id}
-                        <form method="POST" action="?/updateCriterion" use:enhance={() => { return async ({ update }) => { editingCriterionId = null; await update(); }; }} class="p-4 space-y-3">
+                        <form method="POST" action="?/updateCriterion" use:enhance={() => async ({ result, update }) => { if (result.type === "success") editingCriterionId = null; await update({ reset: false }); }} class="p-4 space-y-3">
                             <input type="hidden" name="id" value={criterion.id} />
                             <input name="name" value={criterion.name} aria-label="Criterion name" class="w-full text-sm rounded-md border border-gray-300 px-3 py-1.5 text-black bg-white" required />
                             <div class="flex items-center gap-3">
@@ -164,7 +172,7 @@
                             <div class="flex gap-4 items-center">
                                 <button onclick={() => editingCriterionId = criterion.id} class="text-accent text-xs hover:underline">Edit</button>
                                 {#if !criterion.isCore}
-                                    <form method="POST" action="?/deleteCriterion" use:enhance>
+                                    <form method="POST" action="?/deleteCriterion" use:enhance={confirmDelete(`Delete ${criterion.name}? Every rating judges gave for it is deleted too.`)}>
                                         <input type="hidden" name="id" value={criterion.id} />
                                         <button class="text-red-300 text-xs hover:text-red-200">Delete</button>
                                     </form>

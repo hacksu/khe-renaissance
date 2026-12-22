@@ -253,8 +253,8 @@
                         <td class="p-4">
                             <div class="flex justify-end gap-4 whitespace-nowrap">
                                 {#if activeVisit}
-                                    <form method="POST" action="?/release" use:enhance onsubmit={(event) => {
-                                        if (!confirm(`Release ${judge.name}'s unfinished visit? Only do this if they have left the table. Unsubmitted feedback will not be saved.`)) event.preventDefault();
+                                    <form method="POST" action="?/release" use:enhance={({ cancel }) => {
+                                        if (!confirm(`Release ${judge.name}'s unfinished visit? Only do this if they have left the table. Unsubmitted feedback will not be saved.`)) cancel();
                                     }}>
                                         <input type="hidden" name="visitId" value={activeVisit.id} />
                                         <button type="submit" class="text-xs text-castle-torchAmber hover:underline">Release</button>

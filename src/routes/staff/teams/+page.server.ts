@@ -20,11 +20,11 @@ export const load: PageServerLoad = async () => {
 export const actions: Actions = {
     createProject: async ({ request }) => {
         const form = await request.formData();
-        const name = form.get("name") as string;
+        const name = String(form.get("name") ?? "").trim();
         const trackId = form.get("track") as string;
         const tableNumber = form.get("tableNumber") as string;
 
-        if (!name) return fail(400, { missing: true });
+        if (!name) return fail(400, { error: "Enter a team name." });
 
         try {
             await Projects.createProject(name, trackId, tableNumber);
@@ -44,7 +44,7 @@ export const actions: Actions = {
         try {
             await Projects.assignParticipant(applicationId, projectId);
         } catch (e) {
-            return fail(500, { error: "Failed to assign" });
+            return fail(500, { error: "Failed to add this person to the team." });
         }
     },
     removeParticipant: async ({ request }) => {
@@ -56,7 +56,7 @@ export const actions: Actions = {
         try {
             await Projects.removeParticipant(applicationId);
         } catch (e) {
-            return fail(500, { error: "Failed to remove" });
+            return fail(500, { error: "Failed to remove this person from the team." });
         }
     },
     deleteProject: async ({ request }) => {
@@ -75,11 +75,11 @@ export const actions: Actions = {
     updateProject: async ({ request }) => {
         const form = await request.formData();
         const id = form.get("id") as string;
-        const name = form.get("name") as string;
+        const name = String(form.get("name") ?? "").trim();
         const trackId = form.get("track") as string;
         const tableNumber = form.get("tableNumber") as string;
 
-        if (!id || !name) return fail(400, { missing: true });
+        if (!id || !name) return fail(400, { error: "Enter a team name." });
 
         try {
             await Projects.updateProject(id, name, trackId, tableNumber);

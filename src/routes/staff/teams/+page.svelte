@@ -10,7 +10,6 @@
    import { Utils } from "$lib/util";
 
    let { data, form } = $props();
-   // data.projects, data.unassignedParticipants
 
    let createTableNumber = $state('');
    let showCreateModal = $state(false);
@@ -77,7 +76,7 @@
             if (result.type === 'success') {
                 showCreateModal = false;
             }
-            await update({ reset: false });
+            await update();
         };
    };
    
@@ -110,6 +109,10 @@
         </div>
         <Button onclick={() => { createTableNumber = String(data.nextTableNumber); showCreateModal = true; }}>+ Create Team</Button>
     </div>
+
+    {#if form?.error}
+        <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">{form.error}</p>
+    {/if}
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         
@@ -165,7 +168,7 @@
                                                     <span class="truncate font-medium text-secondary">{Utils.concatExclude(" ", member.firstName, member.lastName)}</span>
                                                     <span class="truncate text-[10px] text-secondary/50">{member.email}</span>
                                                 </div>
-                                                <form method="POST" action="?/removeParticipant" use:enhance={handleEnhance} class="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <form method="POST" action="?/removeParticipant" use:enhance={handleEnhance} class="flex-shrink-0">
                                                     <input type="hidden" name="applicationId" value={member.id} />
                                                     <button class="text-red-400 hover:text-red-600 p-1 rounded-full hover:bg-red-50" title="Remove Member" disabled={isSubmitting}>
                                                         <Icon icon="mdi:close" width="16" />
@@ -237,11 +240,15 @@
     onCancel={() => showCreateModal = false}
 >
     <form method="POST" action="?/createProject" bind:this={createForm} use:enhance={submitProject} class="space-y-4">
+        {#if form?.error}
+            <p role="alert" class="text-sm text-red-300">{form.error}</p>
+        {/if}
         <Input name="name" label="Team Name" placeholder="e.g. The Hackers" required />
         <div class="grid grid-cols-2 gap-4">
              <div class="space-y-1">
                 <label for="create-project-track" class="text-sm font-bold text-secondary">Track</label>
                 <select id="create-project-track" name="track" class="w-full rounded-md border-gray-300 shadow-sm focus:border-accent focus:ring-accent text-black">
+                    <option value="">No track</option>
                     {#each data.tracks as track}
                         <option value={track.id}>{track.name}</option>
                     {/each}
@@ -311,6 +318,9 @@
     {#if selectedProjectForEdit}
         <form method="POST" action="?/updateProject" bind:this={editForm} use:enhance={submitEdit} class="space-y-4">
             <input type="hidden" name="id" value={selectedProjectForEdit.id} />
+            {#if form?.error}
+                <p role="alert" class="text-sm text-red-300">{form.error}</p>
+            {/if}
             <Input name="name" label="Team Name" value={selectedProjectForEdit.name} required />
             <div class="grid grid-cols-2 gap-4">
                  <div class="space-y-1">
@@ -318,9 +328,10 @@
                     <select
                         id="edit-project-track"
                         name="track"
-                        value={selectedProjectForEdit.trackId || data.tracks.find(t => t.name === selectedProjectForEdit.track)?.id} 
+                        value={selectedProjectForEdit.trackId ?? ''}
                         class="w-full rounded-md border-gray-300 shadow-sm focus:border-accent focus:ring-accent text-black"
                     >
+                        <option value="">No track</option>
                         {#each data.tracks as track}
                             <option value={track.id}>{track.name}</option>
                         {/each}
