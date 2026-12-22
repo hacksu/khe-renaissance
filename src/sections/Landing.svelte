@@ -18,6 +18,7 @@
     let qrDataUrl = $state("");
     let loading = $state(false);
     const applicationsClosed = Utils.hasApplicationsClosed();
+    const eventEnded = Utils.hasEventEnded();
 
     onMount(() => {
         let active = true;
@@ -60,7 +61,15 @@
         {:else}
             <h1><span>Hack the</span> <span>Kingdom</span></h1>
             <p class="hero-description">Kent Hack Enough 2027</p>
-            {#if applicationsClosed}
+            {#if applicationsClosed && !eventEnded}
+                <div class="signup-result">
+                    <p>Applications are closed. See you at Crawford Hall!</p>
+                    <p>Joining us today? Ask at check-in.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="primary-button" href="/schedule">View Schedule</a>
+                </div>
+            {:else if applicationsClosed}
                 {#if form?.success}
                     <div class="signup-result" role="status">
                         <p>{form.alreadySignedUp ? "Already on the list!" : "You're on the list!"}</p>

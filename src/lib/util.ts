@@ -9,5 +9,7 @@ export namespace Utils {
     export const isEmail = (value: string) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(value);
     export const pluralize = (count: number, singular: string, plural: string) => count === 1 ? singular : plural;
     export const APPLICATIONS_CLOSE_AT = new Date("2027-03-06T00:00:00.000Z");
+    export const EVENT_ENDS_AT = new Date("2027-03-08T05:00:00.000Z");
+    export const hasEventEnded = (now: Date = new Date()) => now >= EVENT_ENDS_AT;
     export const hasApplicationsClosed = (now: Date = new Date()) => now >= APPLICATIONS_CLOSE_AT;
 }
