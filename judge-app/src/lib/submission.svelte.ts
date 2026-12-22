@@ -1,12 +1,19 @@
 import { applyAction } from "$app/forms";
 import { invalidateAll } from "$app/navigation";
 import type { SubmitFunction } from "@sveltejs/kit";
+import { tick } from "svelte";
 
 const UNREACHABLE = "Could not reach the server. Your answers are still here. Check your connection and try again.";
 
 export class Submission {
     sending = $state(false);
     problem = $state<string | null>(null);
+
+    private report = async (problem: string) => {
+        this.problem = problem;
+        await tick();
+        document.querySelector('[role="alert"]')?.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
 
     submit = (confirmation?: () => string): SubmitFunction => ({ cancel }) => {
         if (this.sending || (confirmation && !confirm(confirmation()))) {
@@ -23,13 +30,13 @@ export class Submission {
             }
             this.sending = false;
             if (result.type === "error") {
-                this.problem = UNREACHABLE;
+                await this.report(UNREACHABLE);
                 return;
             }
             await applyAction(result);
             if (result.type === "failure") {
-                this.problem = typeof result.data?.message === "string" ? result.data.message : "Please sign in again.";
                 if (result.status === 409) await invalidateAll();
+                await this.report(typeof result.data?.message === "string" ? result.data.message : "Please sign in again.");
             }
         };
     };
