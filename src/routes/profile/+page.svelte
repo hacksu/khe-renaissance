@@ -45,7 +45,7 @@
     let gender           = $state(seed?.gender ?? "");
     let pronouns         = $state(seed?.pronouns ?? "");
     let githubUrl        = $state(seed?.githubUrl ?? "");
-    const githubValid    = $derived(githubUrl === "" || /^https:\/\/github\.com\/.+/.test(githubUrl));
+    const githubValid    = $derived(githubUrl === "" || /^https:\/\/github\.com\/.+/i.test(githubUrl));
     let linkedinUrl      = $state(seed?.linkedinUrl ?? "");
     const linkedinValid  = $derived(linkedinUrl === "" || /^https:\/\/(www\.)?linkedin\.com\/in\/.+/.test(linkedinUrl));
     let personalUrl      = $state(seed?.personalUrl ?? "");

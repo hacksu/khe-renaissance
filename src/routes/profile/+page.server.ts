@@ -9,7 +9,7 @@ import schools from "../../assets/json/schools.json";
 import type { PageServerLoad } from "./$types";
 
 const PHONE_RE    = /^\+?[\d\s\-().]{7,15}$/;
-const GITHUB_RE   = /^https:\/\/github\.com\/.+/;
+const GITHUB_RE   = /^https:\/\/github\.com\/.+/i;
 const LINKEDIN_RE = /^https:\/\/(www\.)?linkedin\.com\/in\/.+/;
 const URL_RE      = /^https?:\/\/.+\..+/;
 

@@ -4,12 +4,22 @@
     import Navbar from "../components/navbar/Navbar.svelte";
     import { page } from "$app/stores";
     let { children } = $props();
+
+    let isHomeRoute = $derived($page.url.pathname === '/');
 </script>
 
-<div class="text-white bg-castle-skyDeep min-h-screen flex flex-col">
-    <Navbar />
-    <div class="flex-1 {$page.url.pathname === '/' ? 'pt-0' : 'pt-24'}">
+<svelte:head>
+    <title>{isHomeRoute ? "Kent Hack Enough 2027 - Hack the Kingdom" : "Kent Hack Enough"}</title>
+</svelte:head>
+
+<div class="site-shell" id={isHomeRoute ? undefined : "top"}>
+    {#if !isHomeRoute}
+        <Navbar />
+    {/if}
+    <div class="route-content">
         {@render children()}
     </div>
-    <Footer />
+    {#if !isHomeRoute}
+        <Footer />
+    {/if}
 </div>
