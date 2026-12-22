@@ -164,7 +164,7 @@
         {/if}
         <BulkEmailStatus run={data.reminderRun} label="Reminder emails" />
         <div class="mb-4 p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
-            <div class="flex justify-between items-center mb-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                 <h2 class="text-lg font-semibold text-gray-800">Applications</h2>
                 <div class="flex gap-2 items-center flex-wrap">
                     <select
