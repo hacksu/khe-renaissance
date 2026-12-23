@@ -1,63 +1,37 @@
 import { prisma } from "$lib/server/prisma";
+import { Prisma } from "@prisma/client";
+import { normalizeTableNumber } from "judging-core/tables";
+
+export const isTableNumberTaken = (error: unknown) =>
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' &&
+    JSON.stringify(error.meta?.target ?? '').includes('tableNumber');
 
 export const Projects = {
-    /**
-     * Get all projects with members and track info.
-     */
     getAllProjects: async () => {
-        try {
-            const projects = await prisma.project.findMany({
-                include: {
-                    members: {
-                        include: { user: true }
-                    },
-                    Track: true
-                },
-                orderBy: { name: 'asc' }
-            });
-
-            return projects.map(p => ({
-                ...p,
-                track: p.Track?.name || p.track // Normalize track name for UI
-            }));
-        } catch (e) {
-            console.error("DB Error or Schema not synced:", e);
-            return [];
-        }
+        const projects = await prisma.project.findMany({
+            include: { members: true, Track: true },
+            orderBy: { name: 'asc' }
+        });
+        return projects.map(p => ({
+            ...p,
+            track: p.Track?.name || p.track
+        }));
     },
 
-    /**
-     * Get all tracks.
-     */
     getAllTracks: async () => {
-        try {
-            return await prisma.track.findMany({ orderBy: { name: 'asc' } });
-        } catch (e) {
-            return [];
-        }
+        return await prisma.track.findMany({ orderBy: { name: 'asc' } });
     },
 
-    /**
-     * Get checked-in applicants who are NOT in a project.
-     */
     getUnassignedApplications: async () => {
-        try {
-            return await prisma.application.findMany({
-                where: {
-                    checkedIn: true,
-                    projectId: null
-                },
-                include: { user: true },
-                orderBy: { firstName: 'asc' }
-            });
-        } catch (e) {
-            return [];
-        }
+        return await prisma.application.findMany({
+            where: {
+                checkedIn: true,
+                projectId: null
+            },
+            orderBy: { firstName: 'asc' }
+        });
     },
 
-    /**
-     * Create a new project.
-     */
     createProject: async (name: string, trackId: string, tableNumber: string) => {
         let trackName = "General";
         if (trackId) {
@@ -70,14 +44,11 @@ export const Projects = {
                 name,
                 track: trackName,
                 trackId: trackId || undefined,
-                tableNumber
+                tableNumber: normalizeTableNumber(tableNumber)
             }
         });
     },
 
-    /**
-     * Update an existing project.
-     */
     updateProject: async (id: string, name: string, trackId: string, tableNumber: string) => {
         let trackName = "General";
         if (trackId) {
@@ -91,14 +62,11 @@ export const Projects = {
                 name,
                 track: trackName,
                 trackId: trackId || null,
-                tableNumber
+                tableNumber: normalizeTableNumber(tableNumber)
             }
         });
     },
 
-    /**
-     * Assign a participant to a project.
-     */
     assignParticipant: async (applicationId: string, projectId: string) => {
         return await prisma.application.update({
             where: { id: applicationId },
@@ -106,9 +74,6 @@ export const Projects = {
         });
     },
 
-    /**
-     * Remove a participant from a project.
-     */
     removeParticipant: async (applicationId: string) => {
         return await prisma.application.update({
             where: { id: applicationId },
@@ -116,37 +81,16 @@ export const Projects = {
         });
     },
 
-    /**
-     * Delete a project and clean up all related data.
-     */
     deleteProject: async (id: string) => {
         return await prisma.$transaction([
             prisma.application.updateMany({ where: { projectId: id }, data: { projectId: null } }),
             prisma.pairCriterionResult.deleteMany({ where: { pairComparison: { OR: [{ projectAId: id }, { projectBId: id }] } } }),
             prisma.pairComparison.deleteMany({ where: { OR: [{ projectAId: id }, { projectBId: id }] } }),
             prisma.tableVisit.deleteMany({ where: { projectId: id } }),
-            prisma.crowdBTState.deleteMany({ where: { projectId: id } }),
             prisma.project.delete({ where: { id } }),
         ]);
     },
 
-    /**
-     * Find a project by table number.
-     */
-    getByTableNumber: async (tableNumber: string) => {
-        return await prisma.project.findFirst({
-            where: {
-                tableNumber: {
-                    equals: tableNumber,
-                    mode: 'insensitive'
-                }
-            }
-        });
-    },
-
-    /**
-     * Get the next available table number (max numeric table number + 1).
-     */
     getNextTableNumber: async () => {
         const projects = await prisma.project.findMany({ select: { tableNumber: true } });
         const nums = projects

@@ -7,5 +7,5 @@ export const load: PageServerLoad = async ({ request}) => {
     if (session) {
         await auth.api.signOut({ headers: request.headers });
     }
-    return redirect(301, "/auth/login");
+    return redirect(303, "/auth/login");
 };

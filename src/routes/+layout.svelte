@@ -5,7 +5,6 @@
     import { page } from "$app/stores";
     let { children } = $props();
 
-    let isJudgeRoute = $derived($page.url.pathname.startsWith('/judge'));
     let isHomeRoute = $derived($page.url.pathname === '/');
 </script>
 
@@ -14,13 +13,13 @@
 </svelte:head>
 
 <div class="site-shell" id={isHomeRoute ? undefined : "top"}>
-    {#if !isJudgeRoute && !isHomeRoute}
+    {#if !isHomeRoute}
         <Navbar />
     {/if}
     <div class="route-content">
         {@render children()}
     </div>
-    {#if !isJudgeRoute && !isHomeRoute}
+    {#if !isHomeRoute}
         <Footer />
     {/if}
 </div>

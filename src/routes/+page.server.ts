@@ -1,6 +1,7 @@
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { prisma } from "$lib/server/prisma";
+import { Utils } from "$lib/util";
 import { sendReminderSignupConfirmation } from "$lib/server/email";
 
 export const load: PageServerLoad = async () => {
@@ -29,12 +30,7 @@ export const actions: Actions = {
         const emailValue = formData.get("email");
         const email = typeof emailValue === "string" ? emailValue.trim().toLowerCase() : "";
 
-        if (!email) {
-            return fail(400, { error: "Please enter a valid email address." });
-        }
-
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!Utils.isEmail(email)) {
             return fail(400, { error: "Please enter a valid email address." });
         }
 
@@ -50,7 +46,7 @@ export const actions: Actions = {
             data: { email },
         });
 
-        await sendReminderSignupConfirmation(email);
+        await sendReminderSignupConfirmation(email).catch((e) => console.error("Failed to send reminder signup confirmation", e));
 
         return { success: true, alreadySignedUp: false };
     },

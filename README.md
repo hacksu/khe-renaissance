@@ -14,15 +14,15 @@ As you can see in the root of this repository, there is no package-lock.json. Th
 Once you have Bun installed, this project is really easy to get up and running:
 
 1. Install packages with `bun i`
-2. Configure your .env file. You will want to copy the default one and then change it to your local dev settings. If you don't have a database:
+2. Copy `.default.env` to `.env` and fill it in. If you don't have a database:
    - Download [Docker](https://www.docker.com/products/docker-desktop/) for your machine. **PLEASE DO NOT PAY FOR IT** - there is a free tier that has all the features
-   - Run `docker run --name dev-postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres -d postgres`
-   - Run `docker exec -it dev-postgres psql -U postgres`
-   - Once in the PSQL shell, run `CREATE DATABASE khe`
+   - Run `docker run --name dev-postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=khe -d postgres:18`
    - Now you can set the `DATABASE_URL` to `postgresql://postgres:postgres@localhost/khe`
-3. Push the Prisma configuration to the database with `bunx prisma db push`
+3. Create the tables with `bun run db:deploy`
 4. Generate the Prisma types with `bunx prisma generate`
-5. Spin up the environment with `bun run dev`
+5. Run `bun run acquire-urls` once from an administrator terminal. It points `localhost.khe.io` and `judge.localhost.khe.io` at your machine, because the sign-in cookie is shared between the two apps by domain
+6. Spin up the main site with `bun run dev` and open `http://localhost.khe.io:3000`
+7. To work on judging, run `bun run dev` inside `judge-app/` with the same environment variables, then open `http://judge.localhost.khe.io:3100`. Set `BETTER_AUTH_URL` to that URL for the judge app
 
 ## Technology Overview
 
@@ -92,7 +92,7 @@ I just like having simplistic authentication management, which is what BetterAut
 
 ### Prisma
 
-In this project, there is a `prisma/` folder, which has a `schema.prisma` in it. That file contains the entire layout for our database. You can look through it and see how we define certain columns in those tables. With Prisma, we can then generate our TypeScript types, as well as push our tables to the database. At some point, we will probably start to generate migrations for our database, which will be in a `prisma/migrations/` folder.
+The schema is in `packages/judging-core/prisma/schema.prisma`. That file contains the entire layout for our database. You can look through it and see how we define certain columns in those tables. With Prisma, we can then generate our TypeScript types. Changes to the tables go in `packages/judging-core/prisma/migrations/`; create one with `bunx prisma migrate dev --name what_changed`.
 
 ### daisyUI
 

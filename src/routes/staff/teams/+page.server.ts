@@ -1,6 +1,7 @@
 import type { Actions, PageServerLoad } from "./$types";
 import { fail } from "@sveltejs/kit";
-import { Projects } from "$lib/server/projects";
+import { Projects, isTableNumberTaken } from "$lib/server/projects";
+import { normalizeTableNumber } from "judging-core/tables";
 
 export const load: PageServerLoad = async () => {
     const projects = await Projects.getAllProjects();
@@ -19,20 +20,16 @@ export const load: PageServerLoad = async () => {
 export const actions: Actions = {
     createProject: async ({ request }) => {
         const form = await request.formData();
-        const name = form.get("name") as string;
+        const name = String(form.get("name") ?? "").trim();
         const trackId = form.get("track") as string;
         const tableNumber = form.get("tableNumber") as string;
 
-        if (!name) return fail(400, { missing: true });
-
-        if (tableNumber) {
-            const existing = await Projects.getByTableNumber(tableNumber);
-            if (existing) return fail(400, { duplicateTableNumber: true, tableNumber });
-        }
+        if (!name) return fail(400, { error: "Enter a team name." });
 
         try {
             await Projects.createProject(name, trackId, tableNumber);
         } catch (e) {
+            if (isTableNumberTaken(e)) return fail(400, { duplicateTableNumber: true, tableNumber: normalizeTableNumber(tableNumber) });
             console.error("Failed to create project", e);
             return fail(500, { error: "Failed to create project" });
         }
@@ -47,7 +44,7 @@ export const actions: Actions = {
         try {
             await Projects.assignParticipant(applicationId, projectId);
         } catch (e) {
-            return fail(500, { error: "Failed to assign" });
+            return fail(500, { error: "Failed to add this person to the team." });
         }
     },
     removeParticipant: async ({ request }) => {
@@ -59,7 +56,7 @@ export const actions: Actions = {
         try {
             await Projects.removeParticipant(applicationId);
         } catch (e) {
-            return fail(500, { error: "Failed to remove" });
+            return fail(500, { error: "Failed to remove this person from the team." });
         }
     },
     deleteProject: async ({ request }) => {
@@ -78,20 +75,16 @@ export const actions: Actions = {
     updateProject: async ({ request }) => {
         const form = await request.formData();
         const id = form.get("id") as string;
-        const name = form.get("name") as string;
+        const name = String(form.get("name") ?? "").trim();
         const trackId = form.get("track") as string;
         const tableNumber = form.get("tableNumber") as string;
 
-        if (!id || !name) return fail(400, { missing: true });
-
-        if (tableNumber) {
-            const existing = await Projects.getByTableNumber(tableNumber);
-            if (existing && existing.id !== id) return fail(400, { duplicateTableNumber: true, tableNumber });
-        }
+        if (!id || !name) return fail(400, { error: "Enter a team name." });
 
         try {
             await Projects.updateProject(id, name, trackId, tableNumber);
         } catch (e) {
+            if (isTableNumberTaken(e)) return fail(400, { duplicateTableNumber: true, tableNumber: normalizeTableNumber(tableNumber) });
             console.error("Failed to update project", e);
             return fail(500, { error: "Failed to update project" });
         }
