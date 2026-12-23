@@ -1,4 +1,7 @@
+import { auth } from "$lib/server/auth";
+import { pendingInvites, removeRole, revokeInvite } from "$lib/server/invites";
 import { prisma } from "$lib/server/prisma";
+import { Role } from "$lib/server/roles";
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -8,26 +11,18 @@ export const load: PageServerLoad = async () => {
         select: { id: true, name: true, email: true, createdAt: true }
     });
 
-    const pendingInvites = await prisma.invite.findMany({
-        where: { role: "staff" },
-        orderBy: { createdAt: "desc" }
-    });
-
-    return { staffMembers, pendingInvites };
+    return { staffMembers, pendingInvites: await pendingInvites(Role.STAFF) };
 };
 
 export const actions: Actions = {
     removeStaff: async ({ request }) => {
-        const form = await request.formData();
-        const userId = form.get("userId") as string;
-
-        if (!userId) return fail(400, { missing: true });
+        const session = await auth.api.getSession({ headers: request.headers });
+        const userId = (await request.formData()).get("userId");
+        if (typeof userId !== "string" || !userId) return fail(400, { error: "Missing staff member" });
+        if (userId === session?.user.id) return fail(400, { error: "You cannot remove yourself. Ask another staff member." });
 
         try {
-            await prisma.user.update({
-                where: { id: userId },
-                data: { role: "user" }
-            });
+            if (!await removeRole(userId, Role.STAFF)) return fail(400, { error: "This person is not staff" });
             return { success: true };
         } catch (e) {
             console.error(e);
@@ -35,13 +30,11 @@ export const actions: Actions = {
         }
     },
     revokeInvite: async ({ request }) => {
-        const form = await request.formData();
-        const inviteId = form.get("inviteId") as string;
-
-        if (!inviteId) return fail(400, { missing: true });
+        const inviteId = (await request.formData()).get("inviteId");
+        if (typeof inviteId !== "string" || !inviteId) return fail(400, { error: "Missing invitation" });
 
         try {
-            await prisma.invite.delete({ where: { id: inviteId } });
+            await revokeInvite(inviteId, Role.STAFF);
             return { success: true };
         } catch (e) {
             console.error(e);

@@ -1,0 +1,378 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String
+  email         String
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+  sessions      Session[]
+  accounts      Account[]
+  Application   Application[]
+
+  tableVisits     TableVisit[]
+  pairComparisons PairComparison[]
+  finalVotes      FinalVote[]
+  finalTieBreaks FinalTieBreak[]
+  manualTables    ManualAssignment[]
+
+  role       String?
+  manualMode Boolean @default(false)
+  judgeTrackId String?
+  judgeTrack   Track?  @relation(fields: [judgeTrackId], references: [id], onDelete: SetNull)
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  issuer                String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@unique([issuer, accountId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+model Invite {
+  id        String   @id @default(uuid())
+  email     String
+  role      String
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+
+  @@unique([email, role])
+  @@map("invite")
+}
+
+model Application {
+  id                 String   @id @default(uuid())
+  firstName          String   @default("")
+  lastName           String   @default("")
+  age                Int      @default(18)
+  phoneNumber        String   @default("")
+  email              String   @default("")
+  countryOfResidence String   @default("")
+  school             String   @default("")
+  levelOfStudy       String   @default("")
+  fieldOfStudy       String   @default("")
+  githubUrl          String   @default("")
+  personalUrl        String   @default("")
+  projectIdea        String   @default("")
+  gender             String   @default("")
+  pronouns           String   @default("")
+  dietaryRestriction String   @default("")
+  raceEthnicity      String   @default("")
+  firstGenStudent    String   @default("")
+  updatedAt          DateTime @default(now())
+
+  hackatonsAttended  String   @default("")
+  experienceLevel    String   @default("")
+  areasOfInterest    String   @default("")
+  heardAboutUs       String   @default("")
+
+  linkedinUrl        String   @default("")
+  interestedInSponsors String @default("")
+  teamPreference     String   @default("")
+
+  tshirtSize         String   @default("")
+
+  submitted   Boolean   @default(false)
+  submittedAt DateTime?
+  approved    Boolean   @default(false)
+  approvedAt  DateTime?
+  checkedIn   Boolean   @default(false)
+
+  mlhCodeOfConduct Boolean @default(false)
+  mlhAuthorization Boolean @default(false)
+  mlhEmails        Boolean @default(false)
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
+  project   Project? @relation(fields: [projectId], references: [id])
+  projectId String?
+
+  @@unique([userId])
+  @@map("application")
+}
+
+model Project {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  tableNumber String? @unique
+
+  track   String @default("General")
+
+  trackId String?
+  Track   Track?  @relation(fields: [trackId], references: [id])
+
+  members Application[]
+
+  tableVisits      TableVisit[]
+  pairComparisonsA PairComparison[] @relation("PairComparisonA")
+  pairComparisonsB PairComparison[] @relation("PairComparisonB")
+  finalist         Finalist?
+  manualJudges     ManualAssignment[]
+
+  @@map("project")
+}
+
+model Track {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  projects       Project[]
+  judges         User[]
+  trackFitVisits TableVisit[]
+
+  @@map("track")
+}
+
+model JudgingCriterion {
+  id          String  @id @default(uuid())
+  slug        String  @unique
+  name        String
+  description String?
+  order       Int     @default(0)
+  optional    Boolean @default(false)
+
+  pairResults    PairCriterionResult[]
+  categoryScores VisitCategoryScore[]
+
+  @@map("judging_criterion")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("setting")
+}
+
+model ReminderSignup {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("reminder_signup")
+}
+
+model TableVisit {
+  id        String   @id @default(uuid())
+  judgeId   String
+  judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  sequence    Int
+  feedback    String?
+  status      String    @default("assigned")
+
+  assignedAt  DateTime  @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  trackFitScore   Int?
+  trackFitTrackId String?
+  trackFitTrack   Track?  @relation(fields: [trackFitTrackId], references: [id], onDelete: SetNull)
+  themeAttempted Boolean?
+  themeScore     Int?
+
+  categoryScores VisitCategoryScore[]
+
+  @@unique([judgeId, projectId])
+  @@index([judgeId])
+  @@index([projectId])
+  @@map("table_visit")
+}
+
+model VisitCategoryScore {
+  id          String           @id @default(uuid())
+  visitId     String
+  visit       TableVisit       @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  criterionId String
+  criterion   JudgingCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score       Int
+
+  @@unique([visitId, criterionId])
+  @@index([criterionId])
+  @@map("visit_category_score")
+}
+
+model PairComparison {
+  id         String  @id @default(uuid())
+  judgeId    String
+  judge      User    @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectAId String
+  projectA   Project @relation("PairComparisonA", fields: [projectAId], references: [id], onDelete: Cascade)
+  projectBId String
+  projectB   Project @relation("PairComparisonB", fields: [projectBId], references: [id], onDelete: Cascade)
+
+  comment String
+
+  results PairCriterionResult[]
+
+  createdAt DateTime @default(now())
+
+  @@index([judgeId])
+  @@index([projectAId])
+  @@index([projectBId])
+  @@map("pair_comparison")
+}
+
+model PairCriterionResult {
+  id               String           @id @default(uuid())
+  pairComparisonId String
+  pairComparison   PairComparison   @relation(fields: [pairComparisonId], references: [id], onDelete: Cascade)
+  criterionId      String
+  criterion        JudgingCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  winner String
+
+  @@unique([pairComparisonId, criterionId])
+  @@index([pairComparisonId])
+  @@index([criterionId])
+  @@map("pair_criterion_result")
+}
+
+model Finalist {
+  projectId String      @id
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  seed      Int
+  createdAt DateTime    @default(now())
+  votes     FinalVote[]
+  tieBreak  FinalTieBreak?
+
+  @@map("finalist")
+}
+
+model FinalVote {
+  id        String   @id @default(uuid())
+  judgeId   String
+  judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectId String
+  finalist  Finalist @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  place     Int
+  createdAt DateTime @default(now())
+
+  @@unique([judgeId, place])
+  @@unique([judgeId, projectId])
+  @@index([projectId])
+  @@map("final_vote")
+}
+
+model FinalTieBreak {
+  projectId    String   @id
+  finalist     Finalist @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  position     Int
+  signature    String
+  reason       String
+  resolvedById String
+  resolvedBy   User     @relation(fields: [resolvedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+
+  @@map("final_tie_break")
+}
+
+model ManualAssignment {
+  judgeId   String
+  judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([judgeId, projectId])
+  @@index([projectId])
+  @@map("manual_assignment")
+}
+
+model Sponsor {
+  id       String @id @default(uuid())
+  name     String
+  url      String
+  imageUrl String
+  tier     String @default("ally")
+  order    Int    @default(0)
+
+  @@map("sponsor")
+}
+
+model Prize {
+  id          String  @id @default(uuid())
+  category    String
+  itemName    String
+  detail      String  @default("")
+  imageUrl    String  @default("")
+  order       Int     @default(0)
+  place       String?
+  accentColor String?
+  crown       String?
+  trackName   String?
+  awardName   String?
+
+  @@map("prize")
+}
+
+model ScheduleEvent {
+  id        String  @id @default(uuid())
+  day       String
+  time      String
+  event     String
+  type      String  @default("event")
+  highlight Boolean @default(false)
+  order     Int     @default(0)
+
+  @@map("schedule_event")
+}

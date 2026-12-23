@@ -20,6 +20,8 @@
     ]);
 </script>
 
+<svelte:window onkeydown={(event) => { if (event.key === "Escape") mobileMenuOpen = false; }} />
+
 <header class="site-header site-container" class:homepage={home}>
     <a class="brand" href="/" aria-label="Kent Hack Enough home">
         <span class="brand-logo"><img src={Logo} alt="" /></span>

@@ -3,11 +3,9 @@
 
     let { data } = $props();
 
-    // Group by day, preserving order from DB
-    const days = [...new Set(data.events.map((e: any) => e.day))];
-    const byDay = (day: string) => data.events.filter((e: any) => e.day === day);
+    const days = $derived([...new Set(data.events.map((e) => e.day))]);
+    const byDay = (day: string) => data.events.filter((e) => e.day === day);
 
-    // Get dot color based on event type
     function getDotColor(type: string): string {
         switch(type) {
             case "ceremony":
@@ -27,13 +25,26 @@
 </script>
 
 <div class="py-12 px-4 md:px-12 lg:px-24 xl:px-36 flex flex-col gap-12">
-    <!-- Header Section -->
     <div class="text-center max-w-4xl mx-auto fade-in">
         <h1 class="font-bold text-5xl mb-6 text-castle-gold">Event Schedule</h1>
         <p class="text-xl mb-4 leading-relaxed">
             Here's the timeline for the weekend. Join us for 24 hours of hacking, workshops, and fun!
         </p>
+        {#if data.events.length > 0}
+            <div class="flex flex-wrap justify-center gap-3 mt-6">
+                <a href={data.calendar.google} target="_blank" rel="noopener noreferrer" class="calendar-link">Add to Google Calendar</a>
+                <a href={data.calendar.subscribe} class="calendar-link">Subscribe in Apple or Outlook</a>
+                <a href={data.calendar.download} download class="calendar-link">Download .ics</a>
+            </div>
+            <p class="text-sm text-white/60 mt-3">Google and subscribed calendars update when the schedule changes. A downloaded file does not.</p>
+        {/if}
     </div>
+
+    {#if data.events.length === 0}
+        <Card padded>
+            <p class="text-center text-lg py-8">The schedule is not posted yet. Check back closer to March 6.</p>
+        </Card>
+    {/if}
 
     {#each days as day, di}
     <div class="fade-in" style="animation-delay: {0.2 + di * 0.2}s;">
@@ -67,7 +78,6 @@
     </div>
     {/each}
 
-    <!-- Footer Note -->
     <div class="text-center max-w-2xl mx-auto fade-in" style="animation-delay: 0.6s;">
         <Card padded>
             <p class="text-white text-sm opacity-90">
@@ -78,6 +88,18 @@
 </div>
 
 <style>
+    .calendar-link {
+        padding: 0.6rem 1.1rem;
+        border: 1px solid #ffffff35;
+        border-radius: 3px;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+    .calendar-link:hover {
+        border-color: #e6c78b;
+    }
+
     @keyframes fadeInUp {
         from {
             opacity: 0;
@@ -110,7 +132,6 @@
         animation: pulse 2s ease-in-out infinite;
     }
 
-    /* Pause pulse on hover */
     .group:hover .timeline-dot {
         animation: none;
     }

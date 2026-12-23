@@ -2,14 +2,14 @@ name: "khe-renaissance"
 
 services:
   db:
-    image: postgres:latest
+    image: postgres:${POSTGRES_VERSION:?Set POSTGRES_VERSION to the PostgreSQL major version of the existing database volume, for example 18}
     restart: always
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=${POSTGRES_DB:-khe}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d khe"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,12 +27,49 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@db:5432/khe}
-      - ORIGIN=${ORIGIN:-http://0.0.0.0:3000}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-khe}}
+      - ORIGIN=${ORIGIN:?Set ORIGIN to the public URL of the main site}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:?Set BETTER_AUTH_URL to the public URL of the main site}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      - PUBLIC_JUDGE_APP_URL=${PUBLIC_JUDGE_APP_URL:?Set PUBLIC_JUDGE_APP_URL to the public URL of the judge app}
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-}
+      - COOKIE_PREFIX=${COOKIE_PREFIX:-}
+      - EXTRA_TRUSTED_ORIGINS=${EXTRA_TRUSTED_ORIGINS:-}
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - GMAIL_CLIENT_ID=${GMAIL_CLIENT_ID:-}
+      - GMAIL_CLIENT_SECRET=${GMAIL_CLIENT_SECRET:-}
+      - GMAIL_REFRESH_TOKEN=${GMAIL_REFRESH_TOKEN:-}
+      - GMAIL_USER=${GMAIL_USER:-}
+      - GMAIL_FROM=${GMAIL_FROM:-}
     networks:
       - app_internal
     volumes:
       - resumes:/app/resumes
+
+  judge-app:
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    build:
+      context: .
+      dockerfile: judge-app/Dockerfile
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-khe}}
+      - ORIGIN=${PUBLIC_JUDGE_APP_URL:?Set PUBLIC_JUDGE_APP_URL to the public URL of the judge app}
+      - BETTER_AUTH_URL=${PUBLIC_JUDGE_APP_URL}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      - MAIN_APP_URL=${ORIGIN:?Set ORIGIN to the public URL of the main site}
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-}
+      - COOKIE_PREFIX=${COOKIE_PREFIX:-}
+      - EXTRA_TRUSTED_ORIGINS=${EXTRA_TRUSTED_ORIGINS:-}
+    networks:
+      - app_internal
 
 networks:
   app_internal:
