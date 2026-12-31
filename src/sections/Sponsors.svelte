@@ -1,10 +1,9 @@
 <script lang="ts">
+    import { publishedImage } from "$lib/images";
     interface Sponsor { id: string; name: string; url: string; imageUrl: string; tier: string; order: number; }
 
     let { barons, knights, squires }: { barons: Sponsor[]; knights: Sponsor[]; squires: Sponsor[] } = $props();
 
-    const isSvg = (url: string) => /\.svg(?:[?#]|$)/i.test(url);
-    const imageSource = (url: string) => isSvg(url) ? `/api/svg?url=${encodeURIComponent(url)}` : url;
     const tiers = $derived([
         { name: 'Barons of the Realm', className: 'barons', sponsors: barons },
         { name: 'Knights of the Order', className: 'knights', sponsors: knights },
@@ -27,7 +26,7 @@
                         {#each tier.sponsors as sponsor (sponsor.id)}
                             <a href={sponsor.url} target="_blank" rel="noopener noreferrer">
                                 {#if sponsor.imageUrl}
-                                    <img src={imageSource(sponsor.imageUrl)} alt={sponsor.name} loading="lazy" />
+                                    <img src={publishedImage(sponsor.imageUrl)} alt={sponsor.name} loading="lazy" />
                                 {:else}
                                     <span>{sponsor.name}</span>
                                 {/if}

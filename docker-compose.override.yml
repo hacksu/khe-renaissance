@@ -4,7 +4,14 @@ services:
     ports:
       - 3000:3000
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/khe
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-khe}
+
+  judge-app:
+    ports:
+      - 3100:3000
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-khe}
+
   db:
     ports:
-      - 5433:5432
+      - 127.0.0.1:5433:5432

@@ -1,5 +1,7 @@
 import { prisma } from "$lib/server/prisma";
 import type { Actions, PageServerLoad } from "./$types";
+import { fail } from "@sveltejs/kit";
+import { bulkEmailRun, startBulkEmail } from "$lib/server/bulk-email";
 import {
   sendApprovalEmail,
   sendManualRevocationEmail,
@@ -36,10 +38,14 @@ export const actions: Actions = {
       },
     });
 
-    if (newApprovedStatus) {
-      await sendApprovalEmail(application.email);
-    } else {
-      await sendManualRevocationEmail(application.email);
+    const address = application.email || application.user.email;
+    try {
+      await (newApprovedStatus ? sendApprovalEmail(address) : sendManualRevocationEmail(address));
+    } catch (e) {
+      console.error("Failed to send approval status email", e);
+      return fail(502, {
+        message: `${newApprovedStatus ? "Approved" : "Approval removed"}, but the email to ${address} could not be sent. Tell them directly.`,
+      });
     }
   },
   checkIn: async ({ request }) => {
@@ -50,7 +56,7 @@ export const actions: Actions = {
       return;
     }
 
-    await prisma.application.update({
+    await prisma.application.updateMany({
       where: { id },
       data: { checkedIn: true },
     });
@@ -63,23 +69,10 @@ export const actions: Actions = {
       return;
     }
 
-    await prisma.application.update({
+    await prisma.application.updateMany({
       where: { id },
       data: { checkedIn: false },
     });
-  },
-  exportEmails: async () => {
-    const approvedApplications = await prisma.application.findMany({
-      where: { approved: true },
-      select: { email: true },
-    });
-
-    const emails = approvedApplications.map((app) => app.email).join("\n");
-
-    return {
-      success: true,
-      emails,
-    };
   },
   delete: async ({ request }) => {
     const form = await request.formData();
@@ -89,19 +82,13 @@ export const actions: Actions = {
       return;
     }
 
-    try {
-      await fs.unlink(`./resumes/${id}.pdf`);
-    } catch {
-      // Ignore if file doesn't exist
-    }
-
-    await prisma.application.delete({
-      where: { id },
-    });
+    const { count } = await prisma.application.deleteMany({ where: { id } });
+    if (count > 0) await fs.rm(`./resumes/${id}.pdf`, { force: true });
   },
   sendReminders: async () => {
     const usersToRemind = await prisma.user.findMany({
       where: {
+        OR: [{ role: null }, { role: { notIn: ["staff", "judge"] } }],
         NOT: {
           Application: {
             some: {
@@ -115,18 +102,10 @@ export const actions: Actions = {
       },
     });
 
-    let sentCount = 0;
-    for (const user of usersToRemind) {
-      if (user.email) {
-        await sendReminderEmail(user.email);
-        sentCount++;
-      }
+    const emails = usersToRemind.map((user) => user.email).filter(Boolean);
+    if (!startBulkEmail("reminder", emails, sendReminderEmail)) {
+      return fail(409, { message: "Reminder emails are already being sent." });
     }
-
-    return {
-      success: true,
-      sentCount,
-    };
   },
 };
 
@@ -151,5 +130,6 @@ export const load: PageServerLoad = async () => {
 
   return {
     applications: applicationsWithResume,
+    reminderRun: bulkEmailRun("reminder"),
   };
 };

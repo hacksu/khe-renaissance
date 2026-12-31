@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { publishedImage } from "$lib/images";
     import shield from '../assets/castle/shield.svg';
     import banner from '../assets/castle/banner.svg';
 
@@ -6,8 +7,6 @@
 
     let { overall, tracks, special }: { overall: Prize[]; tracks: Prize[]; special: Prize[] } = $props();
 
-    const isSvg = (url: string) => /\.svg(?:[?#]|$)/i.test(url);
-    const imageSource = (url: string) => isSvg(url) ? `/api/svg?url=${encodeURIComponent(url)}` : url;
     const podiumRank = (prize: Prize) => {
         if (prize.place === '2nd') return 0;
         if (prize.place === '1st') return 1;
@@ -29,7 +28,7 @@
             <div class="podium" class:partial={podium.length < 3}>
                 {#each podium as prize (prize.id)}
                     <article class="podium-prize" class:winner={prize.place === '1st'}>
-                        <img class="prize-image" src={prize.imageUrl ? imageSource(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
+                        <img class="prize-image" src={prize.imageUrl ? publishedImage(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
                         {#if prize.place}<p class="place">{prize.place} Place</p>{/if}
                         <h4>{prize.itemName}</h4>
                         {#if prize.detail}<p class="prize-detail">{prize.detail}</p>{/if}
@@ -44,7 +43,7 @@
                 <div class="guild-list">
                     {#each special as prize (prize.id)}
                         <article class="guild-reward">
-                            <img src={prize.imageUrl ? imageSource(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
+                            <img src={prize.imageUrl ? publishedImage(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
                             <div>
                                 {#if prize.awardName}<h4>{prize.awardName}</h4>{/if}
                                 {#if prize.place}<p class="place">{prize.place} Place</p>{/if}
@@ -74,7 +73,7 @@
                         {#if prize.detail}<p class="prize-detail">{prize.detail}</p>{/if}
                     </div>
                     <div class="track-award">
-                        <img src={prize.imageUrl ? imageSource(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
+                        <img src={prize.imageUrl ? publishedImage(prize.imageUrl) : shield} alt={prize.imageUrl ? prize.itemName : ''} loading="lazy" />
                         <p>{prize.itemName}</p>
                         {#if prize.place}<p class="place">{prize.place} Place</p>{/if}
                     </div>

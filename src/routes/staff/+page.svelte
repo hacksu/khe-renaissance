@@ -8,9 +8,10 @@
     import Modal from "$components/Modal.svelte";
     import { Utils } from "$lib/util";
     import { toCsv } from "$lib/exportUtils";
-    import { dropbox } from "better-auth/social-providers";
+    import AutoRefresh from "$components/AutoRefresh.svelte";
+    import BulkEmailStatus from "$components/BulkEmailStatus.svelte";
 
-    const { data } = $props();
+    const { data, form } = $props();
 
     let term = $state("");
     let statusFilter = $state<'all' | 'checked-in' | 'approved' | 'submitted' | 'not-submitted'>('all');
@@ -129,6 +130,10 @@
     }
 </script>
 
+{#if data.reminderRun?.running}
+    <AutoRefresh every={3_000} />
+{/if}
+
 <Modal
     open={showDeleteModal}
     title="Delete Application"
@@ -149,19 +154,17 @@
     onCancel={() => showReminderModal = false}
 />
 
-<form method="POST" action="?/sendReminders" bind:this={reminderForm} use:enhance={() => {
-    return async ({ result }) => {
-        if (result.type === 'success' && result.data) {
-             alert(`Successfully processed ${result.data.sentCount} reminder emails.`);
-        }
-    }
-}} class="hidden">
+<form method="POST" action="?/sendReminders" bind:this={reminderForm} use:enhance class="hidden">
 </form>
 
 <div class="min-h-screen flex">
     <div class="p-2 mt-24 w-full h-full">
+        {#if form?.message}
+            <p role="alert" class="bg-red-500/20 border border-red-500/30 rounded-xl p-3 text-red-200 text-sm mb-4">{form.message}</p>
+        {/if}
+        <BulkEmailStatus run={data.reminderRun} label="Reminder emails" />
         <div class="mb-4 p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
-            <div class="flex justify-between items-center mb-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
                 <h2 class="text-lg font-semibold text-gray-800">Applications</h2>
                 <div class="flex gap-2 items-center flex-wrap">
                     <select
@@ -199,6 +202,7 @@
                     </a>
                     <button
                         onclick={() => showReminderModal = true}
+                        disabled={data.reminderRun?.running}
                         class="px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-md hover:bg-yellow-700 transition-colors"
                     >
                         Send Reminder Emails
@@ -244,9 +248,11 @@
             <Input placeholder="Search by name or email" bind:value={term} class="flex-1" />
         </div>
 
-
         <div class="mt-2 gap-2 flex flex-col sm:grid sm:grid-cols-3">
-            {#each searchedApplications as application}
+            {#if searchedApplications.length === 0}
+                <p class="sm:col-span-3 p-12 text-center text-offwhite/60">{data.applications.length === 0 ? 'No applications yet.' : 'No applications match this search and filter.'}</p>
+            {/if}
+            {#each searchedApplications as application (application.id)}
                 <Card>
                     <div class="p-2 flex flex-col">
                         <div class="flex justify-between items-start">
